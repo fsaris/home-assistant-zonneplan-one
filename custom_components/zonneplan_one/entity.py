@@ -15,6 +15,7 @@ from .coordinators.battery_data_coordinator import BatteryDataUpdateCoordinator
 from .coordinators.charge_point_data_coordinator import ChargePointDataUpdateCoordinator
 from .coordinators.electricity_data_coordinator import ElectricityDataUpdateCoordinator
 from .coordinators.gas_data_coordinator import GasDataUpdateCoordinator
+from .coordinators.p1_installation_data_coordinator import P1InstallationDataUpdateCoordinator
 from .coordinators.pv_data_coordinator import PvDataUpdateCoordinator
 
 
@@ -55,7 +56,7 @@ class HasPvDataUpdateCoordinator(Protocol):
 
 
 class HasP1DataUpdateCoordinator(Protocol):
-    coordinator: ElectricityDataUpdateCoordinator | GasDataUpdateCoordinator
+    coordinator: ElectricityDataUpdateCoordinator | GasDataUpdateCoordinator | P1InstallationDataUpdateCoordinator
     _connection_uuid: str
     _install_index: int
 

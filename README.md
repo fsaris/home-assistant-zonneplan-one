@@ -79,6 +79,8 @@ _Some generic/summary sensors_
 _Sensors available if you have a Zonneplan Connect P1 reader_
 
 - DSMR version _(default disabled)_
+- Number of phases _(diagnostic, default disabled)_
+- Max current per phase: `A` _(diagnostic, default disabled)_
 - Electricity consumption: `W`
 - Electricity production: `W`
 - Electricity average: `W` (average use over the last 5min)

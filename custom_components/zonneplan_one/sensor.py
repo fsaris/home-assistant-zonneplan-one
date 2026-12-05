@@ -34,6 +34,7 @@ from .const import (
     NONE_USE_PREVIOUS,
     P1_ELECTRICITY,
     P1_GAS,
+    P1_INSTALLATION_DETAILS,
     PV_INSTALL,
     SENSOR_TYPES,
     ZONNEPLAN_API_TIME_ZONE,
@@ -58,6 +59,7 @@ from .coordinators.electricity_home_consumption_data_coordinator import (
 from .coordinators.electricity_prices_data_coordinator import ElectricityPricesDataUpdateCoordinator
 from .coordinators.gas_data_coordinator import GasDataUpdateCoordinator
 from .coordinators.gas_prices_data_coordinator import GasPricesDataUpdateCoordinator
+from .coordinators.p1_installation_data_coordinator import P1InstallationDataUpdateCoordinator
 from .coordinators.pv_data_coordinator import PvDataUpdateCoordinator
 from .coordinators.summary_data_coordinator import SummaryDataUpdateCoordinator
 from .coordinators.zonneplan_data_update_coordinator import (
@@ -279,6 +281,20 @@ async def add_p1_electricity_sensors(entities: list[Any], connection: Connection
                 SENSOR_TYPES[P1_ELECTRICITY]["install"][sensor_key],
             )
             for sensor_key in SENSOR_TYPES[P1_ELECTRICITY]["install"]
+        )
+
+    if not connection.p1_installation_details:
+        return
+    for install_index in range(len(connection.p1_installation_details.contracts)):
+        entities.extend(
+            ZonneplanP1Sensor(
+                uuid,
+                sensor_key,
+                connection.p1_installation_details,
+                install_index,
+                SENSOR_TYPES[P1_INSTALLATION_DETAILS]["install"][sensor_key],
+            )
+            for sensor_key in SENSOR_TYPES[P1_INSTALLATION_DETAILS]["install"]
         )
 
 
@@ -545,7 +561,7 @@ class ZonneplanPvSensor(PvEntity, ZonneplanSensor):
 
 
 class ZonneplanP1Sensor(P1Entity, ZonneplanSensor):
-    coordinator: ElectricityDataUpdateCoordinator | GasDataUpdateCoordinator
+    coordinator: ElectricityDataUpdateCoordinator | GasDataUpdateCoordinator | P1InstallationDataUpdateCoordinator
 
 
 class ZonneplanChargePointSensor(ChargePointEntity, ZonneplanSensor):

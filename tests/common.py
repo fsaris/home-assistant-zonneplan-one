@@ -131,6 +131,7 @@ def mock_api(aioclient_mock: AiohttpClientMocker, connections: dict[str, dict[st
     aioclient_mock.put(f"{API}/user-accounts/locale", status=204)
     aioclient_mock.post(re.compile(rf"{API}/connections/.*/actions/"), status=204)
     aioclient_mock.get(f"{API}/user-accounts/me", json={"data": accounts or accounts_from_connections(connections)})
+    aioclient_mock.get(re.compile(rf"{API}/contracts/[^/]+/p1-installation$"), json=load_fixture("p1_installation.json"))
     aioclient_mock.get(f"{charts}/electricity-hourly", json={"data": price_chart("prices_electricity_hourly.json", now)})
     aioclient_mock.get(f"{charts}/electricity-quarter-hourly", json={"data": price_chart("prices_electricity_quarter_hourly.json", now)})
     aioclient_mock.get(f"{charts}/gas-daily", json={"data": price_chart("prices_gas_daily.json", now)})

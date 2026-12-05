@@ -37,6 +37,12 @@
       },
       "current_epex_price": {
         "name": "Current EPEX price"
+      },
+      "number_of_phases": {
+        "name": "Number of phases"
+      },
+      "max_current_per_phase": {
+        "name": "Max current per phase"
       }
     },
     "select": {

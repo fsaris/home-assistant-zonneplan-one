@@ -27,6 +27,7 @@ ENDPOINTS = {
     "gas_prices": f"{API}/api/consumer-prices/charts/gas-daily",
     "p1_electricity": f"{CONNECTION_API}/electricity-delivered$",
     "p1_gas": f"{CONNECTION_API}/gas$",
+    "p1_installation_details": f"{API}/contracts/[^/]+/p1-installation$",
     "pv_installation": f"{CONNECTION_API}/pv-installation$",
     "electricity_home_consumption": f"{CONNECTION_API}/electricity-home-consumption$",
     "charge_point_installation": f"{CONNECTION_API}/charge-points/{CHARGE_POINT_UUID}$",

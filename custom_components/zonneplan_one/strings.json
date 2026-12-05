@@ -231,6 +231,12 @@
       "dsmr_version": {
         "name": "Dsmr version"
       },
+      "number_of_phases": {
+        "name": "Number of phases"
+      },
+      "max_current_per_phase": {
+        "name": "Max current per phase"
+      },
       "battery_state": {
         "name": "Battery state"
       },
