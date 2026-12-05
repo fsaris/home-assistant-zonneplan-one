@@ -10,7 +10,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.zonneplan_one.const import DOMAIN
-from custom_components.zonneplan_one.diagnostics import async_get_config_entry_diagnostics
+from custom_components.zonneplan_one.diagnostics import _redact_paths, async_get_config_entry_diagnostics
 
 from .common import accounts_from_connections, mock_api
 from .conftest import NOW
@@ -31,7 +31,7 @@ async def diagnostics(
 ) -> str:
     accounts = accounts_from_connections(connections)
     group = accounts["address_groups"][0]
-    group["address"] = {"street": STREET}
+    group["address"] |= {"street": STREET}
     for connection in group["connections"]:
         connection["ean"] = EAN
         for contract in connection["contracts"]:
@@ -68,3 +68,15 @@ async def test_personal_data_is_redacted(diagnostics: str, value: str) -> None:
     # Not `assert value not in diagnostics`: pytest would diff the whole dump on failure, which takes minutes.
     leaked = value in diagnostics
     assert not leaked
+
+
+def test_organization_and_address_are_redacted_from_request_paths() -> None:
+    responses = {
+        "api/organizations/organization-99/addresses/12345/energy-supply/costs?start_date=2025-12-22&end_date=2025-12-22": {"data": {}},
+        "user-accounts/me": {"data": {}},
+    }
+
+    assert list(_redact_paths(responses)) == [
+        "api/organizations/**REDACTED**/addresses/**REDACTED**/energy-supply/costs?start_date=2025-12-22&end_date=2025-12-22",
+        "user-accounts/me",
+    ]

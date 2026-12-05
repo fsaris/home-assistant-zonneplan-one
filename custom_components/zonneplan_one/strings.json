@@ -327,6 +327,18 @@
       "delivery_costs_today": {
         "name": "Net delivery costs today"
       },
+      "net_electricity_costs_today": {
+        "name": "Net electricity costs today"
+      },
+      "pv_flex_costs_today": {
+        "name": "Solar panels flex costs today"
+      },
+      "battery_flex_costs_today": {
+        "name": "Home battery flex costs today"
+      },
+      "charge_point_flex_costs_today": {
+        "name": "Charge point flex costs today"
+      },
       "delivery_costs_this_month": {
         "name": "Net delivery costs this month"
       },

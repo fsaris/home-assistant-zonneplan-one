@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import fields
 from typing import TYPE_CHECKING, Any
 
@@ -32,6 +33,14 @@ TO_REDACT = [
 ]
 
 
+# The address scoped endpoints have the organization and address in their path.
+_ADDRESS_PATH = re.compile(r"organizations/[^/]+/addresses/[^/]+/")
+
+
+def _redact_paths(responses: dict[str, Any]) -> dict[str, Any]:
+    return {_ADDRESS_PATH.sub("organizations/**REDACTED**/addresses/**REDACTED**/", path): response for path, response in responses.items()}
+
+
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant,  # noqa: ARG001 Unused function argument: `hass`
     entry: ZonneplanConfigEntry,
@@ -50,6 +59,6 @@ async def async_get_config_entry_diagnostics(
 
     return {
         "account_data": async_redact_data(entry.runtime_data.data, TO_REDACT),
-        "last_api_responses": async_redact_data(entry.runtime_data.api.diagnostics, TO_REDACT),
+        "last_api_responses": async_redact_data(_redact_paths(entry.runtime_data.api.diagnostics), TO_REDACT),
         "coordinator_data": async_redact_data(coordinator_data, TO_REDACT),
     }

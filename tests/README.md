@@ -25,4 +25,6 @@ The price charts were captured on 2026-11-08. `price_chart` in `common.py` moves
 
 The `statistics_*_midnight.json` and `statistics_gas_hours_at_four.json` fixtures are the hourly charts of 2026-11-12, captured during the night after it: electricity at 23:57 and 00:22, gas at 00:22 and 03:57. They show how the last hours of a day arrive: electricity is final around 00:10, gas hours arrive about two hours late.
 
+The `energy_supply_costs_*.json` fixtures are `energy-supply/costs` responses of a PV and gas connection without a battery: `day` is the final response of 2026-12-04, `today` the running response of 2026-12-05 at 16:48.
+
 A diagnostics download holds the latest response of each endpoint under `last_api_responses`. To use one, keep the download itself out of the raw directory (for example in a `diagnostics/` subdirectory) and save the responses you need from it as separate raw files.

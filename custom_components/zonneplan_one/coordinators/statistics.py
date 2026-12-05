@@ -47,7 +47,7 @@ class StatisticChannelConfig:
     date_key: str
     value_key: str | None
     value_factor: float
-    unit_class: str
+    unit_class: str | None
     unit_of_measurement: str
 
 
@@ -692,7 +692,7 @@ class EnergySupplyCostsStatisticsService(BaseZonneplanStatisticsService):
         api: AsyncConfigEntryAuth,
         organization_uuid: str,
         address_id: str,
-        connection_uuid: str,
+        address_uuid: str,
     ) -> None:
         super().__init__(
             hass=hass,
@@ -701,7 +701,7 @@ class EnergySupplyCostsStatisticsService(BaseZonneplanStatisticsService):
         self.api = api
         self.organization_uuid = organization_uuid
         self.address_id = address_id
-        statistic_suffix = connection_uuid.replace("-", "_")
+        statistic_suffix = address_uuid.replace("-", "_")
 
         def channel(key: str, name: str, value_key: str, value_factor: float) -> StatisticChannelConfig:
             return StatisticChannelConfig(
@@ -715,8 +715,8 @@ class EnergySupplyCostsStatisticsService(BaseZonneplanStatisticsService):
                 unit_of_measurement="EUR",
             )
 
-        # The API reports production as negative costs. Like the produced kWh statistic
-        # these are stored positive, as that is what a compensation statistic should be.
+        # The API reports production as negative costs. Like the produced kWh statistic and the
+        # production costs sensors these are stored positive, as compensation.
         self.channel_configs: tuple[StatisticChannelConfig, ...] = (
             channel("delivery_costs", "Netto afname kosten", "delivery_costs", 0.0000001),
             channel("delivery_costs_excl_tax", "Netto afname kosten (excl. btw)", "delivery_costs_tax_excluded", 0.0000001),
@@ -740,7 +740,7 @@ class EnergySupplyCostsStatisticsService(BaseZonneplanStatisticsService):
         _LOGGER.debug("Fetched energy supply costs for %s: has_data=%s", self._zonneplan_api_date_param(day), bool(costs))
 
         # The response carries no date of its own, so stamp the day it covers.
-        return {"date": start_of_day.isoformat(), **costs} if costs else None
+        return {**costs, "date": start_of_day.isoformat()} if costs else None
 
     def _extract_measurements(self, payload: dict[str, Any], context: str) -> list[dict[str, Any]]:
         costs = (payload or {}).get("usage_costs", {}).get("electricity_costs")

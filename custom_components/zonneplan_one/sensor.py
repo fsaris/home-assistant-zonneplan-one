@@ -80,6 +80,14 @@ _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
 
 
+# The connection coordinator that has to exist for the asset costs sensor of that asset.
+_ENERGY_SUPPLY_ASSET_SENSORS = {
+    "pv_flex_costs_today": PV_INSTALL,
+    "battery_flex_costs_today": BATTERY,
+    "charge_point_flex_costs_today": CHARGE_POINT,
+}
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ZonneplanConfigEntry,
@@ -164,6 +172,7 @@ async def async_setup_entry(
                     SENSOR_TYPES[ENERGY_SUPPLY_COSTS][sensor_key],
                 )
                 for sensor_key in SENSOR_TYPES[ENERGY_SUPPLY_COSTS]
+                if sensor_key not in _ENERGY_SUPPLY_ASSET_SENSORS or getattr(connection, _ENERGY_SUPPLY_ASSET_SENSORS[sensor_key])
             )
 
         if connection.electricity_home_consumption:
@@ -575,7 +584,7 @@ class ZonneplanEnergySupplyCostsSensor(ZonneplanSensor):
     @property
     def install_uuid(self) -> str:
         """Return install ID."""
-        return self._connection_uuid
+        return self.coordinator.address_uuid
 
     @property
     def device_info(self) -> DeviceInfo:

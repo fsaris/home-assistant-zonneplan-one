@@ -9,7 +9,6 @@ from homeassistant.helpers.debounce import Debouncer
 
 from ..api import AsyncConfigEntryAuth
 from ..const import DOMAIN
-from ..zonneplan_api.types import ZonneplanContract
 from .statistics import EnergySupplyCostsStatisticsService
 from .zonneplan_data_update_coordinator import ZonneplanDataUpdateCoordinator
 
@@ -21,7 +20,7 @@ class EnergySupplyCostsDataUpdateCoordinator(ZonneplanDataUpdateCoordinator):
     Zonneplan energy supply costs data update coordinator.
 
     Unlike the other coordinators this one is address scoped instead of connection
-    scoped, and it asks for a single explicit day (today in the Zonneplan API time
+    scoped, so there is one per address, and it asks for a single explicit day (today in the Zonneplan API time
     zone). These are the battery-filtered costs the app shows on its daily overview;
     the `/electricity-home-consumption` payload only carries them per month/year.
 
@@ -31,7 +30,6 @@ class EnergySupplyCostsDataUpdateCoordinator(ZonneplanDataUpdateCoordinator):
 
     hass: HomeAssistant
     api: AsyncConfigEntryAuth
-    contract: ZonneplanContract
     address_id: str
     address_uuid: str
     organization_uuid: str
@@ -41,10 +39,9 @@ class EnergySupplyCostsDataUpdateCoordinator(ZonneplanDataUpdateCoordinator):
         self,
         hass: HomeAssistant,
         api: AsyncConfigEntryAuth,
-        address_id: str,
-        address_uud: str,
-        connection_uuid: str,
         organization_uuid: str,
+        address_id: str,
+        address_uuid: str,
     ) -> None:
         """Initialize."""
         super().__init__(
@@ -57,15 +54,14 @@ class EnergySupplyCostsDataUpdateCoordinator(ZonneplanDataUpdateCoordinator):
 
         self.api: AsyncConfigEntryAuth = api
         self.address_id = address_id
-        self.address_uuid = address_uud
-        self.connection_uuid = connection_uuid
+        self.address_uuid = address_uuid
         self.organization_uuid = organization_uuid
         self._statistics_service = EnergySupplyCostsStatisticsService(
             hass=self.hass,
             api=self.api,
             organization_uuid=self.organization_uuid,
             address_id=self.address_id,
-            connection_uuid=self.connection_uuid,
+            address_uuid=self.address_uuid,
         )
 
     async def _async_update_data(self) -> dict:

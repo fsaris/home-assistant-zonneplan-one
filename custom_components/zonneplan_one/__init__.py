@@ -107,6 +107,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZonneplanConfigEntry) ->
     entry.runtime_data = account_coordinator
 
     for address_group in account_coordinator.address_groups:
+        # The costs endpoint is address scoped, so only the first electricity connection gets it.
+        energy_supply_costs_added = False
         for connection in address_group.get("connections") or []:
             if len(connection["contracts"]) == 0:
                 continue
@@ -150,20 +152,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZonneplanConfigEntry) ->
                     ),
                 )
 
-                if organization_uuid := address_group.get("organization_uuid"):
+                organization_uuid = address_group.get("organization_uuid")
+                if organization_uuid and not energy_supply_costs_added:
                     account_coordinator.add_coordinator(
                         connection["uuid"],
                         ENERGY_SUPPLY_COSTS,
                         EnergySupplyCostsDataUpdateCoordinator(
                             hass,
                             zonneplan_api,
+                            organization_uuid,
                             address_group["address"]["id"],
                             address_group["uuid"],
-                            connection["uuid"],
-                            organization_uuid,
                         ),
                     )
-                else:
+                    energy_supply_costs_added = True
+                elif not organization_uuid:
                     _LOGGER.info("Skipped ENERGY_SUPPLY_COSTS because the address group has no organization_uuid")
 
             if GAS in contracts:

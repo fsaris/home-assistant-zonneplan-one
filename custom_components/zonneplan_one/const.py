@@ -1275,16 +1275,15 @@ SENSOR_TYPES: dict[
     },
     ENERGY_SUPPLY_COSTS: {
         # `usage_costs.electricity_costs` holds the contracted (battery filtered) costs,
-        # matching the daily figure the Zonneplan app shows. Note production costs come
-        # back negative here (revenue), unlike the measurement_groups meta used by the
-        # month/year sensors, which reports the same revenue positive.
+        # matching the daily figure the Zonneplan app shows. Production costs come back
+        # negative (revenue); they are flipped to match the month/year sensors and statistics.
         # No state_class: these miss the last update of the day, so they should not build
         # long-term statistics. EnergySupplyCostsStatisticsService keeps the correct history.
         "delivery_costs_today": ZonneplanSensorEntityDescription(
             key="usage_costs.electricity_costs.delivery_costs.amount",
             name="Net delivery costs today",
             translation_key="delivery_costs_today",
-            native_unit_of_measurement=CURRENCY_EURO,
+            native_unit_of_measurement="EUR",
             device_class=SensorDeviceClass.MONETARY,
             value_factor=0.0000001,
             none_value_behaviour=NONE_IS_ZERO,
@@ -1293,7 +1292,7 @@ SENSOR_TYPES: dict[
             key="usage_costs.electricity_costs.delivery_costs_tax_excluded.amount",
             name="Net delivery costs today (excl. tax)",
             translation_key="delivery_costs_today_excl_tax",
-            native_unit_of_measurement=CURRENCY_EURO,
+            native_unit_of_measurement="EUR",
             device_class=SensorDeviceClass.MONETARY,
             value_factor=0.0000001,
             none_value_behaviour=NONE_IS_ZERO,
@@ -1302,16 +1301,62 @@ SENSOR_TYPES: dict[
             key="usage_costs.electricity_costs.production_costs.amount",
             name="Net production costs today",
             translation_key="production_costs_today",
-            native_unit_of_measurement=CURRENCY_EURO,
+            native_unit_of_measurement="EUR",
             device_class=SensorDeviceClass.MONETARY,
-            value_factor=0.0000001,
+            value_factor=-0.0000001,
             none_value_behaviour=NONE_IS_ZERO,
         ),
         "production_costs_excl_tax_today": ZonneplanSensorEntityDescription(
             key="usage_costs.electricity_costs.production_costs_tax_excluded.amount",
             name="Net production costs today (excl. tax)",
             translation_key="production_costs_today_excl_tax",
-            native_unit_of_measurement=CURRENCY_EURO,
+            native_unit_of_measurement="EUR",
+            device_class=SensorDeviceClass.MONETARY,
+            value_factor=-0.0000001,
+            none_value_behaviour=NONE_IS_ZERO,
+        ),
+        "net_electricity_costs_today": ZonneplanSensorEntityDescription(
+            key="usage_costs.electricity_costs.aggregate.electricity_usage_costs.amount",
+            name="Net electricity costs today",
+            translation_key="net_electricity_costs_today",
+            native_unit_of_measurement="EUR",
+            device_class=SensorDeviceClass.MONETARY,
+            value_factor=0.0000001,
+            none_value_behaviour=NONE_IS_ZERO,
+        ),
+        "net_electricity_costs_excl_tax_today": ZonneplanSensorEntityDescription(
+            key="usage_costs.electricity_costs.aggregate.electricity_usage_costs_tax_excluded.amount",
+            name="Net electricity costs today (excl. tax)",
+            translation_key="net_electricity_costs_today_excl_tax",
+            native_unit_of_measurement="EUR",
+            device_class=SensorDeviceClass.MONETARY,
+            value_factor=0.0000001,
+            none_value_behaviour=NONE_IS_ZERO,
+        ),
+        # Only added when the connection has that asset, see sensor.py. Kept in the sign of the API, not yet verified with a non-zero value.
+        "pv_flex_costs_today": ZonneplanSensorEntityDescription(
+            key="asset_costs.pv_system.aggregate.flex_costs.amount",
+            name="Solar panels flex costs today",
+            translation_key="pv_flex_costs_today",
+            native_unit_of_measurement="EUR",
+            device_class=SensorDeviceClass.MONETARY,
+            value_factor=0.0000001,
+            none_value_behaviour=NONE_IS_ZERO,
+        ),
+        "battery_flex_costs_today": ZonneplanSensorEntityDescription(
+            key="asset_costs.home_battery.aggregate.flex_costs.amount",
+            name="Home battery flex costs today",
+            translation_key="battery_flex_costs_today",
+            native_unit_of_measurement="EUR",
+            device_class=SensorDeviceClass.MONETARY,
+            value_factor=0.0000001,
+            none_value_behaviour=NONE_IS_ZERO,
+        ),
+        "charge_point_flex_costs_today": ZonneplanSensorEntityDescription(
+            key="asset_costs.charge_point.aggregate.flex_costs.amount",
+            name="Charge point flex costs today",
+            translation_key="charge_point_flex_costs_today",
+            native_unit_of_measurement="EUR",
             device_class=SensorDeviceClass.MONETARY,
             value_factor=0.0000001,
             none_value_behaviour=NONE_IS_ZERO,

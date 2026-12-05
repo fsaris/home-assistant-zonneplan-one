@@ -29,6 +29,10 @@ CONNECTION_UUID = "00000000-0000-4000-8000-000000000019"
 BATTERY_UUID = "00000000-0000-4000-8000-000000000029"
 CHARGE_POINT_UUID = "00000000-0000-4000-8000-000000000027"
 CONNECTION_FIXTURES = sorted(path.name for path in FIXTURE_DIR.glob("connection*.json"))
+ORGANIZATION_UUID = "organization"
+ADDRESS_ID = "address"
+ADDRESS_UUID = "address-group"
+ENERGY_SUPPLY_COSTS_URL = re.compile(rf"{API}/api/organizations/{ORGANIZATION_UUID}/addresses/{ADDRESS_ID}/energy-supply/costs\?")
 
 
 def load_fixture(name: str) -> Any:
@@ -48,7 +52,9 @@ def accounts_from_connections(connections: dict[str, dict[str, Any]]) -> dict[st
         "user_account": {"uuid": "account", "email": "user@example.com"},
         "address_groups": [
             {
-                "uuid": "address-group",
+                "uuid": ADDRESS_UUID,
+                "organization_uuid": ORGANIZATION_UUID,
+                "address": {"id": ADDRESS_ID},
                 "connections": [
                     {
                         "uuid": connection_uuid,
@@ -97,6 +103,22 @@ def battery_chart(measured_at: datetime) -> list[dict[str, Any]]:
     ]
 
 
+def energy_supply_costs(name: str = "energy_supply_costs_day.json", *, delivery: int | None = None, production: int | None = None) -> dict[str, Any]:
+    """
+    Return a captured `energy-supply/costs` response, optionally with other incl. tax electricity amounts.
+
+    `energy_supply_costs_day.json` is the final response of 2026-12-04, `energy_supply_costs_today.json`
+    the running response of 2026-12-05 at 16:48. The response holds no date of its own.
+    """
+    data = load_fixture(name)["data"]
+    costs = data["usage_costs"]["electricity_costs"]
+    if delivery is not None:
+        costs["delivery_costs"]["amount"] = delivery
+    if production is not None:
+        costs["production_costs"]["amount"] = production
+    return data
+
+
 def mock_connection(aioclient_mock: AiohttpClientMocker, connection_uuid: str, connection: dict[str, Any], now: datetime) -> None:
     """Register every endpoint the coordinators of one connection call."""
     base = f"{API}/connections/{connection_uuid}"
@@ -134,6 +156,7 @@ def mock_api(aioclient_mock: AiohttpClientMocker, connections: dict[str, dict[st
     aioclient_mock.get(f"{charts}/electricity-hourly", json={"data": price_chart("prices_electricity_hourly.json", now)})
     aioclient_mock.get(f"{charts}/electricity-quarter-hourly", json={"data": price_chart("prices_electricity_quarter_hourly.json", now)})
     aioclient_mock.get(f"{charts}/gas-daily", json={"data": price_chart("prices_gas_daily.json", now)})
+    aioclient_mock.get(ENERGY_SUPPLY_COSTS_URL, json={"data": energy_supply_costs()})
 
     for connection_uuid, connection in connections.items():
         mock_connection(aioclient_mock, connection_uuid, connection, now)
