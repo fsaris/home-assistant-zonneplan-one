@@ -304,6 +304,18 @@
       "electricity_production_price_per_unit_this_year_excl_tax": {
         "name": "Teruglevering gemiddelde prijs per KWh dit jaar (excl. btw)"
       },
+      "estimated_costs_this_month": {
+        "name": "Verwachte kosten deze maand"
+      },
+      "estimated_costs_next_month": {
+        "name": "Verwachte kosten volgende maand"
+      },
+      "estimated_yearly_costs": {
+        "name": "Verwachte jaarkosten"
+      },
+      "monthly_deposit_amount": {
+        "name": "Maandelijks voorschot"
+      },
       "gas_consumption_today": {
         "name": "Gasverbruik vandaag"
       },

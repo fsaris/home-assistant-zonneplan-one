@@ -40,6 +40,7 @@ GAS = "gas"
 GAS_PRICES = "gas_prices"
 ELECTRICITY = "electricity"
 ELECTRICITY_PRICES = "electricity_prices"
+ELECTRICITY_COST_ESTIMATE = "electricity_cost_estimate"
 PV_INSTALL = "pv_installation"
 P1_INSTALL = "p1_installation"
 P1_ELECTRICITY = "p1_electricity"
@@ -133,6 +134,12 @@ def _next_quarter_lookup_key() -> str:
     now = datetime.now(ZONNEPLAN_API_TIME_ZONE)
     current = now.replace(minute=(now.minute // 15) * 15, second=0, microsecond=0)
     return (current + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M")
+
+
+def _estimated_costs_month_key(months_ahead: int) -> str:
+    """Return the cost estimate key of the current month, or of a month after it."""
+    month = (datetime.now(ZONNEPLAN_API_TIME_ZONE).month - 1 + months_ahead) % 12 + 1
+    return f"estimated_costs_per_month.month_{month:02d}"
 
 
 def _get_gas_hour(param: str) -> str:
@@ -540,6 +547,53 @@ SENSOR_TYPES: dict[
             state_class=SensorStateClass.MEASUREMENT,
             none_value_behaviour=NONE_USE_PREVIOUS,
             suggested_display_precision=4,
+        ),
+    },
+    ELECTRICITY_COST_ESTIMATE: {
+        "estimated_costs_this_month": ZonneplanSensorEntityDescription(
+            key="estimated_costs_this_month",
+            key_lambda=lambda: _estimated_costs_month_key(0),
+            name="Estimated costs this month",
+            translation_key="estimated_costs_this_month",
+            icon="mdi:cash-clock",
+            native_unit_of_measurement="EUR",
+            device_class=SensorDeviceClass.MONETARY,
+            suggested_display_precision=2,
+            attributes=[
+                Attribute(
+                    key="estimates",
+                    label="forecast",
+                )
+            ],
+        ),
+        "estimated_costs_next_month": ZonneplanSensorEntityDescription(
+            key="estimated_costs_next_month",
+            key_lambda=lambda: _estimated_costs_month_key(1),
+            name="Estimated costs next month",
+            translation_key="estimated_costs_next_month",
+            icon="mdi:cash-clock",
+            native_unit_of_measurement="EUR",
+            device_class=SensorDeviceClass.MONETARY,
+            suggested_display_precision=2,
+        ),
+        "estimated_yearly_costs": ZonneplanSensorEntityDescription(
+            key="estimated_yearly_costs",
+            name="Estimated yearly costs",
+            translation_key="estimated_yearly_costs",
+            icon="mdi:cash-clock",
+            native_unit_of_measurement="EUR",
+            device_class=SensorDeviceClass.MONETARY,
+            suggested_display_precision=2,
+        ),
+        "monthly_deposit_amount": ZonneplanSensorEntityDescription(
+            key="fixed_deposit_total_amount",
+            name="Monthly advance",
+            translation_key="monthly_deposit_amount",
+            icon="mdi:cash-sync",
+            value_factor=0.0000001,
+            native_unit_of_measurement="EUR",
+            device_class=SensorDeviceClass.MONETARY,
+            suggested_display_precision=2,
         ),
     },
     PV_INSTALL: {

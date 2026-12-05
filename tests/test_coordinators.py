@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.zonneplan_one.const import GAS_NEXT_PRICE_HOUR, _get_gas_hour
+from custom_components.zonneplan_one.const import GAS_NEXT_PRICE_HOUR, _estimated_costs_month_key, _get_gas_hour
 from custom_components.zonneplan_one.coordinators.account_data_coordinator import ConnectionCoordinators
 from custom_components.zonneplan_one.coordinators.battery_charts_data_coordinator import _parse_day_chart, _parse_month_chart
 
@@ -24,6 +24,7 @@ CONNECTION_API = f"{API}/connections/{CONNECTION_UUID}"
 ENDPOINTS = {
     "electricity": f"{CONNECTION_API}/summary$",
     "electricity_prices": f"{API}/api/consumer-prices/charts/electricity",
+    "electricity_cost_estimate": f"{CONNECTION_API}/profile-fractions$",
     "gas_prices": f"{API}/api/consumer-prices/charts/gas-daily",
     "p1_electricity": f"{CONNECTION_API}/electricity-delivered$",
     "p1_gas": f"{CONNECTION_API}/gas$",
@@ -274,3 +275,18 @@ def test_gas_price_day_changes_at_six(freezer: Any, now: str, current: str, foll
 
     assert _get_gas_hour("current") == f"{current} {GAS_NEXT_PRICE_HOUR:02d}"
     assert _get_gas_hour("next") == f"{following} {GAS_NEXT_PRICE_HOUR:02d}"
+
+
+@pytest.mark.parametrize(
+    ("now", "this_month", "next_month"),
+    [
+        pytest.param("2025-12-22T18:00:00Z", "12", "01", id="december"),
+        # 23:30 UTC on the 31st of December is already January in the Netherlands.
+        pytest.param("2025-12-31T23:30:00Z", "01", "02", id="new_year_in_the_api_time_zone"),
+    ],
+)
+def test_cost_estimate_month_follows_the_api_time_zone(freezer: Any, now: str, this_month: str, next_month: str) -> None:
+    freezer.move_to(now)
+
+    assert _estimated_costs_month_key(0) == f"estimated_costs_per_month.month_{this_month}"
+    assert _estimated_costs_month_key(1) == f"estimated_costs_per_month.month_{next_month}"

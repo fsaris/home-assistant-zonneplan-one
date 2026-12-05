@@ -27,6 +27,7 @@ from .const import (
     CHARGE_POINT,
     DOMAIN,
     ELECTRICITY,
+    ELECTRICITY_COST_ESTIMATE,
     ELECTRICITY_HOME_CONSUMPTION,
     ELECTRICITY_PRICES,
     GAS_PRICES,
@@ -51,6 +52,7 @@ from .coordinators.battery_control_data_coordinator import (
 )
 from .coordinators.battery_data_coordinator import BatteryDataUpdateCoordinator
 from .coordinators.charge_point_data_coordinator import ChargePointDataUpdateCoordinator
+from .coordinators.cost_estimate_data_coordinator import CostEstimateDataUpdateCoordinator
 from .coordinators.electricity_data_coordinator import ElectricityDataUpdateCoordinator
 from .coordinators.electricity_home_consumption_data_coordinator import (
     ElectricityHomeConsumptionDataUpdateCoordinator,
@@ -192,6 +194,18 @@ async def add_electricity_sensors(
         )
         for sensor_key in SENSOR_TYPES[ELECTRICITY_PRICES]
     )
+
+    if connection.electricity_cost_estimate:
+        entities.extend(
+            ZonneplanElectricitySensor(
+                uuid,
+                sensor_key,
+                connection.electricity_cost_estimate,
+                -1,
+                SENSOR_TYPES[ELECTRICITY_COST_ESTIMATE][sensor_key],
+            )
+            for sensor_key in SENSOR_TYPES[ELECTRICITY_COST_ESTIMATE]
+        )
 
     """Migrate typo in forecast_ sensor keys."""
     for sensor_key in SENSOR_TYPES[ELECTRICITY_PRICES]:
@@ -450,14 +464,14 @@ class ZonneplanSensor(CoordinatorEntity, RestoreSensor, ABC):
 
 
 class ZonneplanElectricitySensor(ZonneplanSensor):
-    coordinator: SummaryDataUpdateCoordinator | ElectricityPricesDataUpdateCoordinator
+    coordinator: SummaryDataUpdateCoordinator | ElectricityPricesDataUpdateCoordinator | CostEstimateDataUpdateCoordinator
     _unrecorded_attributes = frozenset({"forecast", "bonus_active", "next_quarter"})
 
     def __init__(
         self,
         connection_uuid: str,
         sensor_key: str,
-        coordinator: ZonneplanDataUpdateCoordinator | ElectricityPricesDataUpdateCoordinator,
+        coordinator: ZonneplanDataUpdateCoordinator | ElectricityPricesDataUpdateCoordinator | CostEstimateDataUpdateCoordinator,
         install_index: int,
         description: ZonneplanSensorEntityDescription,
     ) -> None:

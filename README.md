@@ -112,6 +112,10 @@ _Sensors available if you have a Zonneplan Electricity contract._
 - Sustainability score
 - Status message _(default disabled)_
 - Status tip
+- Estimated costs this month: `€` _(default disabled, the estimate the app shows per month; attribute `forecast` holds the estimates of the next 12 months)_
+- Estimated costs next month: `€` _(default disabled)_
+- Estimated yearly costs: `€` _(default disabled, sum of the estimates of the next 12 months)_
+- Monthly advance: `€` _(default disabled, your monthly advance/voorschot)_
 
 
 ### Zonneplan Energy Gas contract related:
