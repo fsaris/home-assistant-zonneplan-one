@@ -206,8 +206,8 @@ def test_flush_without_measurements_adds_nothing(electricity: ElectricityStatist
 async def test_first_run_backfills_from_the_first_of_the_month(electricity: ElectricityStatisticsService, api: MagicMock) -> None:
     await electricity.process_payload(EMPTY_DAY)
 
-    # The first request is the attempt to refetch yesterday, which has nothing to correct yet.
-    assert _requested_dates(api) == ["2025-12-21", *[f"2025-12-{day:02d}" for day in range(1, 22)]]
+    # Without statistics there is nothing to recalculate, so yesterday isn't fetched separately.
+    assert _requested_dates(api) == [f"2025-12-{day:02d}" for day in range(1, 22)]
 
 
 @pytest.mark.usefixtures("added_statistics")
@@ -217,7 +217,7 @@ async def test_empty_days_are_not_fetched_again_on_the_next_run(electricity: Ele
 
     await electricity.process_payload(EMPTY_DAY)
 
-    assert _requested_dates(api) == ["2025-12-21"]
+    api.async_get.assert_not_called()
 
 
 async def test_rate_limit_during_backfill_resumes_on_the_next_run(
@@ -241,7 +241,7 @@ async def test_rate_limit_during_backfill_resumes_on_the_next_run(
     limit_on.clear()
     await electricity.process_payload(EMPTY_DAY)
 
-    assert _requested_dates(api)[1] == "2025-12-03"
+    assert _requested_dates(api)[0] == "2025-12-03"
 
 
 async def test_measurements_of_today_are_processed_after_the_backfill(electricity: ElectricityStatisticsService, added_statistics: MagicMock) -> None:
@@ -267,6 +267,8 @@ async def test_yesterday_is_refetched_once_a_day_and_corrects_the_sum(
         assert [row["sum"] for row in rows[DELIVERED]] == [pytest.approx(10.5)]
 
         api.async_get.reset_mock()
+        # Keep the daily recalculation of the last days out of this: it has its own tests.
+        electricity._settled_on = TODAY
         with patch.object(electricity, "_load_current_states", AsyncMock(return_value=_channel_states(electricity, TODAY))):
             await electricity.process_payload(EMPTY_DAY)
 
@@ -399,8 +401,9 @@ async def _stored_rows(hass: HomeAssistant, statistic_id: str, start: datetime) 
     return [(pytest.approx(row["state"]), pytest.approx(row["sum"])) for row in stats[statistic_id]]
 
 
-async def _store(hass: HomeAssistant, service: ElectricityStatisticsService, *measurements: dict[str, Any]) -> None:
-    states = _channel_states(service, YESTERDAY - timedelta(hours=1))
+async def _store(hass: HomeAssistant, service: Any, *measurements: dict[str, Any]) -> None:
+    # Start well before the measurements: rows are only added for hours after this.
+    states = _channel_states(service, datetime(2000, 1, 1, tzinfo=UTC))
     service._ingest_measurements(list(measurements), states)
     service._flush_pending(states)
     await async_wait_recording_done(hass)
@@ -438,6 +441,7 @@ async def test_restart_on_the_same_day_recalculates_today_from_the_first_hour(ha
     # Keep this on the regular path: the refetch of yesterday has its own tests.
     # The first hour of today changed, which only recalculating the whole day picks up.
     restarted._refetched_statistics_yesterday = TODAY
+    restarted._settled_on = TODAY
     await restarted.process_payload(
         _day(_electricity_entry(0, 1500, 0, day=TODAY), _electricity_entry(1, 2000, 0, day=TODAY), _electricity_entry(2, 1000, 0, day=TODAY))
     )
@@ -462,6 +466,181 @@ async def test_refetch_with_an_empty_yesterday_keeps_the_total(hass: HomeAssista
     assert (await _stored_rows(hass, PRODUCED, YESTERDAY))[-1] == (0.1, 0.85)
     # Tried again on the next update, in case the hours of yesterday arrive later.
     assert service._refetched_statistics_yesterday is None
+
+
+def _api_days(api: MagicMock, days: dict[datetime, dict[str, Any]]) -> None:
+    """Answer the hourly chart of each given day, and an empty day for any other date."""
+    payloads = {day.strftime("%Y-%m-%d"): payload for day, payload in days.items()}
+
+    async def get(_connection: str, path: str, **_: Any) -> dict[str, Any]:
+        return payloads.get(path.split("date=")[1], EMPTY_DAY)
+
+    api.async_get.side_effect = get
+
+
+def _gas_entry(hour: int, value: float, day: datetime) -> dict[str, Any]:
+    return {"measured_at": (day + timedelta(hours=hour)).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.000000Z"), "value": value}
+
+
+async def test_hours_of_yesterday_that_arrive_after_the_backfill_are_still_stored(hass: HomeAssistant, api: MagicMock, freezer: Any) -> None:
+    """
+    A connection that gets its hours late: right after midnight yesterday is still empty.
+
+    The backfill just after midnight fetches yesterday once and doesn't fetch it again, so the
+    refetch of yesterday has to add its hours, also when yesterday has no statistic yet.
+    """
+    day_before = YESTERDAY - timedelta(days=1)
+    await _store(
+        hass,
+        ElectricityStatisticsService(hass, api, "connection", DELIVERED, PRODUCED),
+        _electricity_entry(22, 1000, 0, day=day_before),
+        _electricity_entry(23, 2000, 0, day=day_before),
+    )
+    service = ElectricityStatisticsService(hass, api, "connection", DELIVERED, PRODUCED)
+
+    freezer.move_to(TODAY + timedelta(minutes=5))
+    await service.process_payload(EMPTY_DAY)
+    assert (await _stored_rows(hass, DELIVERED, day_before))[-1] == (2.0, 3.0)
+
+    _api_days(api, {YESTERDAY: _day(_electricity_entry(0, 500, 0), _electricity_entry(1, 1500, 0))})
+    freezer.move_to(TODAY + timedelta(minutes=25))
+    await service.process_payload(EMPTY_DAY)
+
+    assert await _stored_rows(hass, DELIVERED, YESTERDAY) == [(0.5, 3.5), (1.5, 5.0)]
+
+
+async def test_gas_hours_that_arrive_after_the_refetch_are_added_at_noon(hass: HomeAssistant, api: MagicMock, freezer: Any) -> None:
+    """
+    Captured on a real night: gas hours reach the API about two hours late.
+
+    At 00:22 the hour 22:00-23:00 of yesterday was still 0, at 04:00 it had its value.
+    """
+    after_midnight = load_fixture("statistics_gas_hours_after_midnight.json")["data"]
+    at_four = load_fixture("statistics_gas_hours_at_four.json")["data"]
+    day = datetime.fromisoformat(at_four["measurement_groups"][0]["date"]).astimezone(ZONNEPLAN_API_TIME_ZONE)
+    today = day + timedelta(days=1)
+    freezer.move_to(day - timedelta(days=2))
+    await _store(hass, GasStatisticsService(hass, api, "connection", GAS), _gas_entry(-1, 2000, day - timedelta(days=3)))
+    service = GasStatisticsService(hass, api, "connection", GAS)
+
+    _api_days(api, {day: after_midnight})
+    freezer.move_to(today + timedelta(minutes=22))
+    await service.process_payload(EMPTY_DAY)
+    assert (await _stored_rows(hass, GAS, day))[-1][1] == pytest.approx(2 + after_midnight["measurement_groups"][0]["total"] * 0.001)
+
+    _api_days(api, {day: at_four})
+    freezer.move_to(today + timedelta(hours=11, minutes=55))
+    await service.process_payload(EMPTY_DAY)
+    assert (await _stored_rows(hass, GAS, day))[-1][1] == pytest.approx(2 + after_midnight["measurement_groups"][0]["total"] * 0.001)
+
+    freezer.move_to(today + timedelta(hours=12))
+    await service.process_payload(EMPTY_DAY)
+    rows = await _stored_rows(hass, GAS, day)
+    assert rows[-1][1] == pytest.approx(2 + at_four["measurement_groups"][0]["total"] * 0.001)
+    assert len(rows) == 24  # noqa: PLR2004
+
+
+async def test_refetch_after_midnight_gets_the_final_electricity_day(hass: HomeAssistant, api: MagicMock, freezer: Any) -> None:
+    """Captured on a real night: the last hour of the day changed until 00:12, the refetch at 00:20 gets the final version."""
+    before_midnight = load_fixture("statistics_electricity_hours_before_midnight.json")["data"]
+    after_midnight = load_fixture("statistics_electricity_hours_after_midnight.json")["data"]
+    group = after_midnight["measurement_groups"][0]
+    day = datetime.fromisoformat(group["date"]).astimezone(ZONNEPLAN_API_TIME_ZONE)
+    freezer.move_to(day + timedelta(hours=23, minutes=57))
+    await _store(
+        hass,
+        ElectricityStatisticsService(hass, api, "connection", DELIVERED, PRODUCED),
+        _electricity_entry(23, 500, 0, day=day - timedelta(days=1)),
+        *before_midnight["measurement_groups"][0]["measurements"],
+    )
+    service = ElectricityStatisticsService(hass, api, "connection", DELIVERED, PRODUCED)
+
+    _api_days(api, {day: after_midnight})
+    freezer.move_to(day + timedelta(days=1, minutes=22))
+    await service.process_payload(EMPTY_DAY)
+
+    delivered = await _stored_rows(hass, DELIVERED, day)
+    assert len(delivered) == 24  # noqa: PLR2004
+    assert delivered[-1][1] == pytest.approx(0.5 + group["totals"]["d"] * 0.001)
+    assert (await _stored_rows(hass, PRODUCED, day))[-1][1] == pytest.approx(group["totals"]["p"] * 0.001)
+
+
+async def test_last_days_are_recalculated_once_a_day_from_noon(
+    electricity: ElectricityStatisticsService, api: MagicMock, added_statistics: MagicMock, freezer: Any
+) -> None:
+    baseline = {"start": (TODAY - timedelta(days=3, hours=1)).timestamp(), "sum": 10.0, "state": 1.0}
+    _api_days(api, {YESTERDAY: _day(_electricity_entry(5, 1500, 0))})
+    electricity._refetched_statistics_yesterday = TODAY
+    freezer.move_to(TODAY + timedelta(hours=11, minutes=59))
+
+    with (
+        patch(f"{MODULE}.statistics_during_period", return_value={DELIVERED: [baseline], PRODUCED: [baseline]}),
+        patch.object(electricity, "_load_current_states", AsyncMock(return_value=_channel_states(electricity, TODAY))),
+    ):
+        await electricity.process_payload(EMPTY_DAY)
+        api.async_get.assert_not_called()
+
+        freezer.move_to(TODAY + timedelta(hours=12))
+        await electricity.process_payload(EMPTY_DAY)
+        assert _requested_dates(api) == ["2025-12-19", "2025-12-20", "2025-12-21"]
+        rows = {call.args[1]["statistic_id"]: call.args[2] for call in added_statistics.call_args_list}
+        assert [row["sum"] for row in rows[DELIVERED]] == [pytest.approx(11.5)]
+
+        api.async_get.reset_mock()
+        freezer.tick(timedelta(hours=1))
+        await electricity.process_payload(EMPTY_DAY)
+
+    api.async_get.assert_not_called()
+
+
+async def test_recalculation_keeps_the_statistics_when_the_api_lost_stored_hours(hass: HomeAssistant, api: MagicMock, freezer: Any) -> None:
+    """The API answering a day without the hours that were stored before must not lower the totals."""
+    await _store(
+        hass,
+        ElectricityStatisticsService(hass, api, "connection", DELIVERED, PRODUCED),
+        _electricity_entry(0, 1000, 0, day=YESTERDAY - timedelta(days=4)),
+        _electricity_entry(5, 1000, 0),
+        _electricity_entry(6, 2000, 0),
+        _electricity_entry(7, 1000, 0),
+    )
+    # The hour 06:00 is missing: recalculating would lower the total of 07:00 and later.
+    _api_days(api, {YESTERDAY: _day(_electricity_entry(5, 1000, 0), _electricity_entry(7, 1000, 0))})
+    service = ElectricityStatisticsService(hass, api, "connection", DELIVERED, PRODUCED)
+    service._refetched_statistics_yesterday = TODAY
+
+    freezer.move_to(TODAY + timedelta(hours=12))
+    await service.process_payload(EMPTY_DAY)
+
+    assert await _stored_rows(hass, DELIVERED, YESTERDAY) == [(1.0, 2.0), (2.0, 4.0), (1.0, 5.0)]
+    # Tried again tomorrow, not on every run.
+    assert service._settled_on == TODAY
+
+
+async def test_connection_without_hours_does_not_fetch_its_history_on_every_run(hass: HomeAssistant, api: MagicMock) -> None:
+    """A meter without hours for weeks: after the first run, no run fetches its empty days again (#378)."""
+    last_day = TODAY - timedelta(days=34)
+    await _store(hass, ElectricityStatisticsService(hass, api, "connection", DELIVERED, PRODUCED), _electricity_entry(12, 1000, 0, day=last_day))
+    service = ElectricityStatisticsService(hass, api, "connection", DELIVERED, PRODUCED)
+
+    await service.process_payload(EMPTY_DAY)
+    # Only the backfill, from the day of the last statistic up to yesterday.
+    assert _requested_dates(api) == [(last_day + timedelta(days=day)).strftime("%Y-%m-%d") for day in range(34)]
+
+    api.async_get.reset_mock()
+    await service.process_payload(EMPTY_DAY)
+
+    api.async_get.assert_not_called()
+
+
+async def test_failed_recalculation_of_the_last_days_is_tried_again(electricity: ElectricityStatisticsService, api: MagicMock, freezer: Any) -> None:
+    baseline = {"start": (TODAY - timedelta(days=3, hours=1)).timestamp(), "sum": 10.0, "state": 1.0}
+    api.async_get.side_effect = _rate_limit()
+    freezer.move_to(TODAY + timedelta(hours=12))
+
+    with patch(f"{MODULE}.statistics_during_period", return_value={DELIVERED: [baseline], PRODUCED: [baseline]}):
+        assert await electricity._settle_recent_days(EMPTY_DAY) is False
+
+    assert electricity._settled_on is None
 
 
 async def test_service_stores_statistics_in_the_recorder(
