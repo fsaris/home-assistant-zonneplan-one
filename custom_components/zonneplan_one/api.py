@@ -121,22 +121,20 @@ class AsyncConfigEntryAuth(ZonneplanApi):
             params,
         )
 
-    async def async_get_consumer_prices(self, chart_name: str, contract_uuid: str) -> dict | None:
-        # The URL is the same for every contract, so keep a separate ETag per contract.
-        # A shared ETag makes the second contract get a 304 for data it never received.
-        return await self._async_get(f"api/consumer-prices/charts/{chart_name}", etag_key=contract_uuid)
+    async def async_get_consumer_prices(self, connection_uuid: str, chart_name: str) -> dict | None:
+        """Get a price chart of one connection, the way the Zonneplan app does."""
+        return await self._async_get(f"api/connections/{connection_uuid}/consumer-prices/charts/{chart_name}")
 
-    async def _async_get(self, path: str, *, ignore_etag: bool = False, etag_key: str | None = None, shown_path: str | None = None) -> dict | None:
+    async def _async_get(self, path: str, *, ignore_etag: bool = False, shown_path: str | None = None) -> dict | None:
         """GET a path. `shown_path` replaces the path in logs, diagnostics and errors, for paths with personal data."""
         shown_path = shown_path or path
         _LOGGER.info("fetch: %s", shown_path)
 
         headers = dict(self._request_headers)
         url = "https://app-api.zonneplan.nl/" + path
-        etag_cache_key = url if etag_key is None else f"{url}#{etag_key}"
 
-        if not ignore_etag and self._etags.get(etag_cache_key):
-            headers["If-None-Match"] = self._etags[etag_cache_key]
+        if not ignore_etag and self._etags.get(url):
+            headers["If-None-Match"] = self._etags[url]
 
         _LOGGER.debug("ZonneplanAPI request header: %s", headers)
         response = await self._oauth_session.async_request(
@@ -186,7 +184,7 @@ class AsyncConfigEntryAuth(ZonneplanApi):
 
         self.diagnostics[shown_path] = response_json
 
-        self._etags[etag_cache_key] = response.headers.get("ETag")
+        self._etags[url] = response.headers.get("ETag")
 
         return response_json["data"]
 

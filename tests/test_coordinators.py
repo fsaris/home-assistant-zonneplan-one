@@ -23,8 +23,8 @@ PV_UUID = "pv-contract"
 CONNECTION_API = f"{API}/connections/{CONNECTION_UUID}"
 ENDPOINTS = {
     "electricity": f"{CONNECTION_API}/summary$",
-    "electricity_prices": f"{API}/api/consumer-prices/charts/electricity",
-    "gas_prices": f"{API}/api/consumer-prices/charts/gas-daily",
+    "electricity_prices": f"{API}/api/connections/{CONNECTION_UUID}/consumer-prices/charts/electricity",
+    "gas_prices": f"{API}/api/connections/{CONNECTION_UUID}/consumer-prices/charts/gas-daily",
     "p1_electricity": f"{CONNECTION_API}/electricity-delivered$",
     "p1_gas": f"{CONNECTION_API}/gas$",
     "pv_installation": f"{CONNECTION_API}/pv-installation$",
