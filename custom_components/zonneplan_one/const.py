@@ -1333,7 +1333,16 @@ SENSOR_TYPES: dict[
             value_factor=0.0000001,
             none_value_behaviour=NONE_IS_ZERO,
         ),
-        # Only added when the connection has that asset, see sensor.py. Kept in the sign of the API, not yet verified with a non-zero value.
+        "total_costs_today": ZonneplanSensorEntityDescription(
+            key="total_costs.total_energy_costs.amount",
+            name="Total usage costs today",
+            translation_key="total_costs_today",
+            native_unit_of_measurement="EUR",
+            device_class=SensorDeviceClass.MONETARY,
+            value_factor=0.0000001,
+            none_value_behaviour=NONE_IS_ZERO,
+            entity_registry_enabled_default=True,
+        ),
         "pv_flex_costs_today": ZonneplanSensorEntityDescription(
             key="asset_costs.pv_system.aggregate.flex_costs.amount",
             name="Solar panels flex costs today",

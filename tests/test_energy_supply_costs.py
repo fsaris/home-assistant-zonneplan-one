@@ -1,5 +1,6 @@
 """Tests for the daily energy supply costs: the request, the statistics and the sensors of today."""
 
+import asyncio
 import copy
 from collections.abc import Generator
 from datetime import UTC, date, datetime, timedelta
@@ -183,6 +184,15 @@ async def test_first_run_stores_every_day_since_the_first_of_the_month(
     assert (await _stored_rows(hass, COMPENSATION, YESTERDAY))[0] == (YESTERDAY.timestamp(), 0.1, 0.1)
 
 
+async def test_an_overlapping_update_does_not_reset_the_sum(hass: HomeAssistant, service: EnergySupplyCostsStatisticsService, api: MagicMock) -> None:
+    """The second update starts during the backfill of the first, for example while the first refresh is still busy."""
+    await asyncio.gather(service.process_payload(_stamped(TODAY)), service.process_payload(_stamped(TODAY)))
+
+    rows = await _stored_rows(hass, DELIVERY, YESTERDAY)
+    assert rows == [(YESTERDAY.timestamp(), 0.0, 0.0), (TODAY.timestamp(), 12.7395811, 12.7395811)]
+    assert len(api.async_get_energy_supply_costs.call_args_list) == 21  # noqa: PLR2004
+
+
 async def test_the_final_costs_of_yesterday_are_stored_after_midnight(
     hass: HomeAssistant, service: EnergySupplyCostsStatisticsService, api: MagicMock, freezer: Any
 ) -> None:
@@ -216,6 +226,8 @@ async def test_sensors_show_the_running_costs_of_today(hass: HomeAssistant, setu
     assert state("production_costs_excl_tax_today") == pytest.approx(0.1398086)
     assert state("net_electricity_costs_today") == pytest.approx(12.5793765)
     assert state("net_electricity_costs_excl_tax_today") == pytest.approx(10.7813094)
+    # Electricity 12.5793765 plus gas 7.4628791: no flex or handling costs on this day.
+    assert state("total_costs_today") == pytest.approx(20.0422556)
 
 
 @pytest.mark.usefixtures("entity_registry_enabled_by_default")
@@ -245,13 +257,30 @@ async def test_flex_costs_sensors_only_exist_for_the_assets_of_the_connection(
     assert er.async_get(hass).async_get_entity_id("sensor", DOMAIN, f"{ADDRESS_UUID}_pv_flex_costs_today") is None
 
 
+async def test_total_costs_and_statistics_are_there_by_default(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
+    # Like the next regular update: after the statistics of the first one are committed.
+    await async_wait_recording_done(hass)
+    await refresh_coordinators(hass, setup_integration)
+
+    assert setup_integration.runtime_data.coordinators[CONNECTION_UUID].energy_supply_costs.data is not None
+    assert float(hass.states.get(entity_id_for(hass, "sensor", f"{ADDRESS_UUID}_total_costs_today")).state) == pytest.approx(20.0422556)
+    assert (await _stored_rows(hass, DELIVERY, YESTERDAY))[-1] == (TODAY.timestamp(), 12.7395811, pytest.approx(12.7395811 * 22))
+
+
 async def test_costs_are_not_fetched_while_the_sensors_are_disabled(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, setup_integration: MockConfigEntry
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    connections: dict[str, dict[str, Any]],
 ) -> None:
     """By design: only endpoints with an enabled sensor are called, which also keeps the statistics empty."""
+    er.async_get(hass).async_get_or_create("sensor", DOMAIN, f"{ADDRESS_UUID}_total_costs_today", disabled_by=er.RegistryEntryDisabler.USER)
+    mock_api(aioclient_mock, connections, NOW)
+    config_entry.add_to_hass(hass)
+    assert await async_setup_component(hass, DOMAIN, {})
     await hass.async_block_till_done()
 
-    assert setup_integration.runtime_data.coordinators[CONNECTION_UUID].energy_supply_costs.data is None
+    assert config_entry.runtime_data.coordinators[CONNECTION_UUID].energy_supply_costs.data is None
     assert not any(ENERGY_SUPPLY_COSTS_URL.match(str(url)) for _, url, _, _ in aioclient_mock.mock_calls)
     assert await _stored_rows(hass, DELIVERY, YESTERDAY) == []
 

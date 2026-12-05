@@ -72,11 +72,12 @@ _Some generic/summary sensors_
    - Net production costs today (excl. tax) `€` _(default disabled)_
    - Net electricity costs today `€` _(delivery minus production, default disabled)_
    - Net electricity costs today (excl. tax) `€` _(default disabled)_
+   - Total usage costs today `€` _(the "Totaal verbruikskosten" of the app: electricity, gas and flex costs)_
    - Solar panels flex costs today `€` _(when there are Zonneplan solar panels, default disabled)_
    - Home battery flex costs today `€` _(when there is a Zonneplan battery, default disabled)_
    - Charge point flex costs today `€` _(when there is a Zonneplan charge point, default disabled)_
 
-   The flex costs are the result of the dynamic control of that asset, in the sign of the API.
+   The flex costs are the result of the dynamic control of that asset, in the sign of the API, like the "Netverdiensten" in the app: earnings are negative.
 
 
 - Net values _(available when there is a Zonneplan Battery)_

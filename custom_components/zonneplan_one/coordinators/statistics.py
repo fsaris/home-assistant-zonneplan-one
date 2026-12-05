@@ -81,6 +81,9 @@ class BaseZonneplanStatisticsService(ABC):
         # do not move the last statistic forward, so without this every run would fetch
         # the same empty days again and hit the API rate limit.
         self._backfilled_until: datetime | None = None
+        # Overlapping runs each continue from the statistics stored before the other one finishes,
+        # which resets the sum. For example a manual backfill during a regular update.
+        self._lock = asyncio.Lock()
 
     @abstractmethod
     async def _fetch_day_payload(self, day: datetime, *, ignore_etag: bool = False) -> dict[str, Any] | None:
@@ -91,7 +94,15 @@ class BaseZonneplanStatisticsService(ABC):
         return time(hour=0, minute=20)
 
     async def process_payload(self, data: dict[str, Any]) -> None:
-        """Import historical gaps and process latest measurements."""
+        """Import historical gaps and process latest measurements, unless another run is busy."""
+        if self._lock.locked():
+            _LOGGER.info("Statistics of %s are being processed already, skipping this update", [config.key for config in self.channel_configs])
+            return
+
+        async with self._lock:
+            await self._process_payload(data)
+
+    async def _process_payload(self, data: dict[str, Any]) -> None:
         if await self._refetch_and_process_yesterday(data):
             return
         if await self._settle_recent_days(data):
@@ -528,6 +539,10 @@ class BaseZonneplanStatisticsService(ABC):
         Queries the recorder for the cumulative sum baseline just before start_date,
         then re-fetches and re-ingests all hourly data from start_date until now.
         """
+        async with self._lock:
+            await self._backfill_from(start_date)
+
+    async def _backfill_from(self, start_date: datetime) -> None:
         # Normalize to midnight of the requested date in the API timezone
         start_of_day = start_date.astimezone(ZONNEPLAN_API_TIME_ZONE).replace(hour=0, minute=0, second=0, microsecond=0)
         start_of_today = dt_util.now(ZONNEPLAN_API_TIME_ZONE).replace(hour=0, minute=0, second=0, microsecond=0)

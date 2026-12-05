@@ -330,6 +330,9 @@
       "net_electricity_costs_today": {
         "name": "Net electricity costs today"
       },
+      "total_costs_today": {
+        "name": "Total usage costs today"
+      },
       "pv_flex_costs_today": {
         "name": "Solar panels flex costs today"
       },

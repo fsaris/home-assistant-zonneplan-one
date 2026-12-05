@@ -472,6 +472,9 @@
       "net_electricity_costs_today_excl_tax": {
         "name": "Netto stroomkosten vandaag (excl. btw)"
       },
+      "total_costs_today": {
+        "name": "Totaal verbruikskosten vandaag"
+      },
       "pv_flex_costs_today": {
         "name": "Zonnepanelen flex kosten vandaag"
       },
