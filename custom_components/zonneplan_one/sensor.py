@@ -29,6 +29,7 @@ from .const import (
     ELECTRICITY,
     ELECTRICITY_HOME_CONSUMPTION,
     ELECTRICITY_PRICES,
+    ENERGY_SUPPLY_COSTS,
     GAS_PRICES,
     NONE_IS_ZERO,
     NONE_USE_PREVIOUS,
@@ -56,6 +57,7 @@ from .coordinators.electricity_home_consumption_data_coordinator import (
     ElectricityHomeConsumptionDataUpdateCoordinator,
 )
 from .coordinators.electricity_prices_data_coordinator import ElectricityPricesDataUpdateCoordinator
+from .coordinators.energy_supply_costs_data_coordinator import EnergySupplyCostsDataUpdateCoordinator
 from .coordinators.gas_data_coordinator import GasDataUpdateCoordinator
 from .coordinators.gas_prices_data_coordinator import GasPricesDataUpdateCoordinator
 from .coordinators.pv_data_coordinator import PvDataUpdateCoordinator
@@ -192,6 +194,28 @@ async def add_electricity_sensors(
         )
         for sensor_key in SENSOR_TYPES[ELECTRICITY_PRICES]
     )
+
+    if connection.energy_supply_costs:
+        # The flex costs of an asset only when the connection has that asset.
+        groups = {
+            "totals": True,
+            BATTERY: connection.home_battery_installation,
+            PV_INSTALL: connection.pv_installation,
+            CHARGE_POINT: connection.charge_point_installation,
+        }
+        for group, present in groups.items():
+            if not present:
+                continue
+            entities.extend(
+                ZonneplanElectricitySensor(
+                    uuid,
+                    sensor_key,
+                    connection.energy_supply_costs,
+                    -1,
+                    SENSOR_TYPES[ENERGY_SUPPLY_COSTS][group][sensor_key],
+                )
+                for sensor_key in SENSOR_TYPES[ENERGY_SUPPLY_COSTS][group]
+            )
 
     """Migrate typo in forecast_ sensor keys."""
     for sensor_key in SENSOR_TYPES[ELECTRICITY_PRICES]:
@@ -450,14 +474,14 @@ class ZonneplanSensor(CoordinatorEntity, RestoreSensor, ABC):
 
 
 class ZonneplanElectricitySensor(ZonneplanSensor):
-    coordinator: SummaryDataUpdateCoordinator | ElectricityPricesDataUpdateCoordinator
+    coordinator: SummaryDataUpdateCoordinator | ElectricityPricesDataUpdateCoordinator | EnergySupplyCostsDataUpdateCoordinator
     _unrecorded_attributes = frozenset({"forecast", "bonus_active", "next_quarter"})
 
     def __init__(
         self,
         connection_uuid: str,
         sensor_key: str,
-        coordinator: ZonneplanDataUpdateCoordinator | ElectricityPricesDataUpdateCoordinator,
+        coordinator: ZonneplanDataUpdateCoordinator | ElectricityPricesDataUpdateCoordinator | EnergySupplyCostsDataUpdateCoordinator,
         install_index: int,
         description: ZonneplanSensorEntityDescription,
     ) -> None:

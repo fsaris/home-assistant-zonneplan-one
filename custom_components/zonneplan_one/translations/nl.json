@@ -304,6 +304,18 @@
       "electricity_production_price_per_unit_this_year_excl_tax": {
         "name": "Teruglevering gemiddelde prijs per KWh dit jaar (excl. btw)"
       },
+      "energy_costs_this_month": {
+        "name": "Energiekosten deze maand"
+      },
+      "home_battery_flex_costs_this_month": {
+        "name": "Thuisbatterij flexkosten deze maand"
+      },
+      "pv_flex_costs_this_month": {
+        "name": "Zonnepanelen flexkosten deze maand"
+      },
+      "charge_point_flex_costs_this_month": {
+        "name": "Laadpaal flexkosten deze maand"
+      },
       "gas_consumption_today": {
         "name": "Gasverbruik vandaag"
       },

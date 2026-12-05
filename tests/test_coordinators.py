@@ -25,6 +25,7 @@ ENDPOINTS = {
     "electricity": f"{CONNECTION_API}/summary$",
     "electricity_prices": f"{API}/api/consumer-prices/charts/electricity",
     "gas_prices": f"{API}/api/consumer-prices/charts/gas-daily",
+    "energy_supply_costs": rf"{API}/api/organizations/.*/energy-supply/costs\?",
     "p1_electricity": f"{CONNECTION_API}/electricity-delivered$",
     "p1_gas": f"{CONNECTION_API}/gas$",
     "pv_installation": f"{CONNECTION_API}/pv-installation$",

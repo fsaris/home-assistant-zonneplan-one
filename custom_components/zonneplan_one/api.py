@@ -4,6 +4,7 @@ import logging
 from datetime import date
 from http import HTTPStatus
 from typing import Any
+from urllib.parse import quote
 
 from aiohttp import ClientResponseError, ClientSession, client
 from homeassistant.helpers import config_entry_oauth2_flow
@@ -100,8 +101,16 @@ class AsyncConfigEntryAuth(ZonneplanApi):
         # A shared ETag makes the second contract get a 304 for data it never received.
         return await self._async_get(f"api/consumer-prices/charts/{chart_name}", etag_key=contract_uuid)
 
-    async def _async_get(self, path: str, *, ignore_etag: bool = False, etag_key: str | None = None) -> dict | None:
-        _LOGGER.info("fetch: %s", path)
+    async def async_get_energy_supply_costs(self, organization_uuid: str, address_id: str, start_date: date, end_date: date) -> dict | None:
+        """Get the energy supply costs of an address, for a date range that includes both dates."""
+        path = f"api/organizations/{organization_uuid}/addresses/{quote(address_id, safe='')}/energy-supply/costs"
+        query = f"?start_date={start_date.isoformat()}&end_date={end_date.isoformat()}"
+        # The address id holds the postcode, so keep it out of the logs and the diagnostics.
+        return await self._async_get(path + query, log_path=f"api/organizations/{organization_uuid}/addresses/**REDACTED**/energy-supply/costs{query}")
+
+    async def _async_get(self, path: str, *, ignore_etag: bool = False, etag_key: str | None = None, log_path: str | None = None) -> dict | None:
+        log_path = log_path or path
+        _LOGGER.info("fetch: %s", log_path)
 
         headers = dict(self._request_headers)
         url = "https://app-api.zonneplan.nl/" + path
@@ -121,7 +130,7 @@ class AsyncConfigEntryAuth(ZonneplanApi):
 
         ratelimit_remaining = response.headers.get("x-ratelimit-remaining")
         if ratelimit_remaining is not None:
-            _LOGGER.info("ZonneplanAPI response status: %s (ratelimit-remaining=%s) for %s", response.status, ratelimit_remaining, path)
+            _LOGGER.info("ZonneplanAPI response status: %s (ratelimit-remaining=%s) for %s", response.status, ratelimit_remaining, log_path)
 
             if int(ratelimit_remaining) == 0:
                 _LOGGER.warning(
@@ -130,7 +139,7 @@ class AsyncConfigEntryAuth(ZonneplanApi):
                 )
 
         else:
-            _LOGGER.info("ZonneplanAPI response status: %s for %s", response.status, path)
+            _LOGGER.info("ZonneplanAPI response status: %s for %s", response.status, log_path)
 
         if response.status == HTTPStatus.NOT_MODIFIED:
             return None
@@ -151,7 +160,7 @@ class AsyncConfigEntryAuth(ZonneplanApi):
 
         _LOGGER.debug("ZonneplanAPI response body: %s", response_json)
 
-        self.diagnostics[path] = response_json
+        self.diagnostics[log_path] = response_json
 
         self._etags[etag_cache_key] = response.headers.get("ETag")
 

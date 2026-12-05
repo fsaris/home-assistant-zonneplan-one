@@ -112,6 +112,8 @@ _Sensors available if you have a Zonneplan Electricity contract._
 - Sustainability score
 - Status message _(default disabled)_
 - Status tip
+- Energy costs this month: `€` _(default disabled, total energy costs from the start of the month until today)_
+- Home battery / Solar / Charge point flex costs this month: `€` _(default disabled, only when you have that Zonneplan asset)_
 
 
 ### Zonneplan Energy Gas contract related:

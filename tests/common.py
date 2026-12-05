@@ -28,6 +28,8 @@ CONTRACT_KEYS = (
 CONNECTION_UUID = "00000000-0000-4000-8000-000000000019"
 BATTERY_UUID = "00000000-0000-4000-8000-000000000029"
 CHARGE_POINT_UUID = "00000000-0000-4000-8000-000000000027"
+ORGANIZATION_UUID = "00000000-0000-4000-8000-000000000031"
+ADDRESS_ID = "1234AB1"
 CONNECTION_FIXTURES = sorted(path.name for path in FIXTURE_DIR.glob("connection*.json"))
 
 
@@ -49,6 +51,8 @@ def accounts_from_connections(connections: dict[str, dict[str, Any]]) -> dict[st
         "address_groups": [
             {
                 "uuid": "address-group",
+                "organization_uuid": ORGANIZATION_UUID,
+                "address": {"id": ADDRESS_ID},
                 "connections": [
                     {
                         "uuid": connection_uuid,
@@ -131,6 +135,7 @@ def mock_api(aioclient_mock: AiohttpClientMocker, connections: dict[str, dict[st
     aioclient_mock.put(f"{API}/user-accounts/locale", status=204)
     aioclient_mock.post(re.compile(rf"{API}/connections/.*/actions/"), status=204)
     aioclient_mock.get(f"{API}/user-accounts/me", json={"data": accounts or accounts_from_connections(connections)})
+    aioclient_mock.get(re.compile(rf"{API}/api/organizations/.*/energy-supply/costs\?"), json=load_fixture("energy_supply_costs.json"))
     aioclient_mock.get(f"{charts}/electricity-hourly", json={"data": price_chart("prices_electricity_hourly.json", now)})
     aioclient_mock.get(f"{charts}/electricity-quarter-hourly", json={"data": price_chart("prices_electricity_quarter_hourly.json", now)})
     aioclient_mock.get(f"{charts}/gas-daily", json={"data": price_chart("prices_gas_daily.json", now)})

@@ -40,6 +40,7 @@ GAS = "gas"
 GAS_PRICES = "gas_prices"
 ELECTRICITY = "electricity"
 ELECTRICITY_PRICES = "electricity_prices"
+ENERGY_SUPPLY_COSTS = "energy_supply_costs"
 PV_INSTALL = "pv_installation"
 P1_INSTALL = "p1_installation"
 P1_ELECTRICITY = "p1_electricity"
@@ -541,6 +542,64 @@ SENSOR_TYPES: dict[
             none_value_behaviour=NONE_USE_PREVIOUS,
             suggested_display_precision=4,
         ),
+    },
+    ENERGY_SUPPLY_COSTS: {
+        "totals": {
+            "energy_costs_this_month": ZonneplanSensorEntityDescription(
+                key="total_costs.total_energy_costs.amount",
+                name="Energy costs this month",
+                translation_key="energy_costs_this_month",
+                icon="mdi:cash",
+                value_factor=0.0000001,
+                native_unit_of_measurement="EUR",
+                device_class=SensorDeviceClass.MONETARY,
+                state_class=SensorStateClass.TOTAL,
+                suggested_display_precision=2,
+                last_reset_key="period.start",
+            ),
+        },
+        BATTERY: {
+            "home_battery_flex_costs_this_month": ZonneplanSensorEntityDescription(
+                key="asset_costs.home_battery.aggregate.flex_costs.amount",
+                name="Home battery flex costs this month",
+                translation_key="home_battery_flex_costs_this_month",
+                icon="mdi:cash",
+                value_factor=0.0000001,
+                native_unit_of_measurement="EUR",
+                device_class=SensorDeviceClass.MONETARY,
+                state_class=SensorStateClass.TOTAL,
+                suggested_display_precision=2,
+                last_reset_key="period.start",
+            ),
+        },
+        PV_INSTALL: {
+            "pv_flex_costs_this_month": ZonneplanSensorEntityDescription(
+                key="asset_costs.pv_system.aggregate.flex_costs.amount",
+                name="Solar flex costs this month",
+                translation_key="pv_flex_costs_this_month",
+                icon="mdi:cash",
+                value_factor=0.0000001,
+                native_unit_of_measurement="EUR",
+                device_class=SensorDeviceClass.MONETARY,
+                state_class=SensorStateClass.TOTAL,
+                suggested_display_precision=2,
+                last_reset_key="period.start",
+            ),
+        },
+        CHARGE_POINT: {
+            "charge_point_flex_costs_this_month": ZonneplanSensorEntityDescription(
+                key="asset_costs.charge_point.aggregate.flex_costs.amount",
+                name="Charge point flex costs this month",
+                translation_key="charge_point_flex_costs_this_month",
+                icon="mdi:cash",
+                value_factor=0.0000001,
+                native_unit_of_measurement="EUR",
+                device_class=SensorDeviceClass.MONETARY,
+                state_class=SensorStateClass.TOTAL,
+                suggested_display_precision=2,
+                last_reset_key="period.start",
+            ),
+        },
     },
     PV_INSTALL: {
         "install": {

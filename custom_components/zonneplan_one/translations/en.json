@@ -37,6 +37,18 @@
       },
       "current_epex_price": {
         "name": "Current EPEX price"
+      },
+      "energy_costs_this_month": {
+        "name": "Energy costs this month"
+      },
+      "home_battery_flex_costs_this_month": {
+        "name": "Home battery flex costs this month"
+      },
+      "pv_flex_costs_this_month": {
+        "name": "Solar flex costs this month"
+      },
+      "charge_point_flex_costs_this_month": {
+        "name": "Charge point flex costs this month"
       }
     },
     "select": {

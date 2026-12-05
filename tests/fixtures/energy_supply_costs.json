@@ -1,0 +1,178 @@
+{
+  "data": {
+    "usage_costs": {
+      "electricity_costs": {
+        "delivery_volume": {
+          "wh": 250000
+        },
+        "delivery_measured_volume": {
+          "wh": 250000
+        },
+        "contracted_delivery_volume": {
+          "wh": 250000
+        },
+        "delivery_costs": {
+          "amount": 1000000000
+        },
+        "delivery_costs_tax_excluded": {
+          "amount": 750000000
+        },
+        "delivery_measured_costs_tax_excluded": {
+          "amount": 750000000
+        },
+        "production_volume": {
+          "wh": 0
+        },
+        "production_measured_volume": {
+          "wh": 0
+        },
+        "contracted_production_volume": {
+          "wh": 0
+        },
+        "production_costs": {
+          "amount": 0
+        },
+        "production_costs_tax_excluded": {
+          "amount": 0
+        },
+        "production_measured_costs_tax_excluded": {
+          "amount": 0
+        },
+        "aggregate": {
+          "electricity_usage_costs": {
+            "amount": 1000000000
+          },
+          "electricity_usage_costs_tax_excluded": {
+            "amount": 750000000
+          },
+          "average_delivery_costs_per_kwh": {
+            "amount": 4000000
+          },
+          "average_delivery_costs_tax_excluded_per_kwh": {
+            "amount": 3000000
+          },
+          "average_production_costs_per_kwh": {
+            "amount": 0
+          },
+          "average_production_costs_tax_excluded_per_kwh": {
+            "amount": 0
+          },
+          "net_volume": {
+            "wh": 250000
+          }
+        }
+      },
+      "gas_costs": {
+        "gas_delivery_costs": {
+          "amount": 0
+        },
+        "gas_delivery_costs_tax_excluded": {
+          "amount": 0
+        },
+        "gas_delivery_volume": {
+          "dm3": 0
+        },
+        "contracted_gas_delivery_volume": {
+          "dm3": 0
+        },
+        "aggregate": {
+          "gas_usage_costs": {
+            "amount": 0
+          },
+          "average_gas_usage_costs_per_m3": {
+            "amount": 0
+          }
+        }
+      },
+      "aggregate": {
+        "energy_supply_usage_costs": {
+          "amount": 1000000000
+        },
+        "energy_supply_usage_costs_electricity_tax_excluded": {
+          "amount": 750000000
+        }
+      }
+    },
+    "asset_costs": {
+      "home_battery": {
+        "costs": [],
+        "aggregate": {
+          "flex_costs": {
+            "amount": -50000000
+          }
+        }
+      },
+      "pv_system": {
+        "costs": [],
+        "aggregate": {
+          "flex_costs": {
+            "amount": 0
+          }
+        }
+      },
+      "charge_point": {
+        "costs": [],
+        "aggregate": {
+          "flex_costs": {
+            "amount": 20000000
+          }
+        }
+      },
+      "aggregate": {
+        "flex_costs": {
+          "amount": -30000000
+        }
+      }
+    },
+    "handling_costs": {
+      "electricity": {
+        "energy_tax_refund_costs": {
+          "amount": 0
+        },
+        "grid_operator_costs": {
+          "amount": 0
+        },
+        "standing_charge_costs": {
+          "amount": 0
+        },
+        "aggregate": {
+          "handling_costs": {
+            "amount": 0
+          }
+        }
+      },
+      "gas": {
+        "grid_operator_costs": {
+          "amount": 0
+        },
+        "standing_charge_costs": {
+          "amount": 0
+        },
+        "aggregate": {
+          "handling_costs": {
+            "amount": 0
+          }
+        }
+      },
+      "aggregate": {
+        "handling_costs": {
+          "amount": 0
+        }
+      }
+    },
+    "total_costs": {
+      "energy_usage_costs": {
+        "amount": 1000000000
+      },
+      "flextricity_costs": {
+        "amount": 970000000
+      },
+      "average_flextricity_costs_per_kwh": {
+        "amount": 3880000
+      },
+      "total_energy_costs": {
+        "amount": 970000000
+      }
+    }
+  }
+}

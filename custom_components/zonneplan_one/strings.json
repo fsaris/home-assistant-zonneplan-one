@@ -198,6 +198,18 @@
       "electricity_production_price_per_unit_this_year": {
         "name": "Electricity production price per unit this year"
       },
+      "energy_costs_this_month": {
+        "name": "Energy costs this month"
+      },
+      "home_battery_flex_costs_this_month": {
+        "name": "Home battery flex costs this month"
+      },
+      "pv_flex_costs_this_month": {
+        "name": "Solar flex costs this month"
+      },
+      "charge_point_flex_costs_this_month": {
+        "name": "Charge point flex costs this month"
+      },
       "gas_consumption_today": {
         "name": "Gas consumption today"
       },
