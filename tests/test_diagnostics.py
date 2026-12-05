@@ -12,7 +12,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 from custom_components.zonneplan_one.const import DOMAIN
 from custom_components.zonneplan_one.diagnostics import async_get_config_entry_diagnostics
 
-from .common import accounts_from_connections, mock_api
+from .common import ADDRESS_ID, accounts_from_connections, mock_api
 from .conftest import NOW
 
 EAN = "871000000000000001"
@@ -31,7 +31,7 @@ async def diagnostics(
 ) -> str:
     accounts = accounts_from_connections(connections)
     group = accounts["address_groups"][0]
-    group["address"] = {"street": STREET}
+    group["address"] |= {"street": STREET}
     for connection in group["connections"]:
         connection["ean"] = EAN
         for contract in connection["contracts"]:
@@ -62,6 +62,7 @@ async def diagnostics(
         pytest.param(EAN, id="ean"),
         pytest.param(METER_IDENTIFIER, id="meter_identifier"),
         pytest.param(EXTERNAL_CONTRACT_ID, id="external_contract_id"),
+        pytest.param(ADDRESS_ID, id="address_id_in_a_request_path"),
     ],
 )
 async def test_personal_data_is_redacted(diagnostics: str, value: str) -> None:

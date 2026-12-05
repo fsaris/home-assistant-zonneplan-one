@@ -460,6 +460,30 @@
       "charge_point_session_charged_distance": {
         "name": "Laadpaal sessie geladen afstand"
       },
+      "delivery_costs_today": {
+        "name": "Netto afname vandaag"
+      },
+      "delivery_costs_today_excl_tax": {
+        "name": "Netto afname vandaag (excl. btw)"
+      },
+      "net_electricity_costs_today": {
+        "name": "Netto stroomkosten vandaag"
+      },
+      "net_electricity_costs_today_excl_tax": {
+        "name": "Netto stroomkosten vandaag (excl. btw)"
+      },
+      "total_costs_today": {
+        "name": "Totaal verbruikskosten vandaag"
+      },
+      "pv_flex_costs_today": {
+        "name": "Netverdiensten zonnepanelen vandaag"
+      },
+      "battery_flex_costs_today": {
+        "name": "Netverdiensten batterij vandaag"
+      },
+      "charge_point_flex_costs_today": {
+        "name": "Netverdiensten laadpaal vandaag"
+      },
       "delivery_costs_this_month": {
         "name": "Netto afname deze maand"
       },
@@ -472,10 +496,16 @@
       "delivery_costs_this_year_excl_tax": {
         "name": "Netto afname dit jaar (excl. btw)"
       },
+      "production_costs_today": {
+        "name": "Netto teruggeleverd vandaag"
+      },
+      "production_costs_today_excl_tax": {
+        "name": "Netto teruggeleverd vandaag (excl. btw)"
+      },
       "production_costs_this_month": {
         "name": "Netto teruggeleverd deze maand"
       },
-      "production_costs_this_monthexcl_tax": {
+      "production_costs_this_month_excl_tax": {
         "name": "Netto teruggeleverd deze maand (excl. btw)"
       },
       "production_costs_this_year": {

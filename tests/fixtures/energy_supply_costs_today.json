@@ -1,0 +1,184 @@
+{
+  "data": {
+    "usage_costs": {
+      "electricity_costs": {
+        "delivery_volume": {
+          "wh": 9830
+        },
+        "delivery_measured_volume": {
+          "wh": 9830
+        },
+        "contracted_delivery_volume": {
+          "wh": 9830
+        },
+        "delivery_costs": {
+          "amount": 43255789
+        },
+        "delivery_costs_tax_excluded": {
+          "amount": 32359421
+        },
+        "delivery_measured_costs_tax_excluded": {
+          "amount": 32359421
+        },
+        "production_volume": {
+          "wh": 0
+        },
+        "production_measured_volume": {
+          "wh": 0
+        },
+        "contracted_production_volume": {
+          "wh": 0
+        },
+        "production_costs": {
+          "amount": 0
+        },
+        "production_costs_tax_excluded": {
+          "amount": 0
+        },
+        "production_measured_costs_tax_excluded": {
+          "amount": 0
+        },
+        "aggregate": {
+          "electricity_usage_costs": {
+            "amount": 43255789
+          },
+          "electricity_usage_costs_tax_excluded": {
+            "amount": 32359421
+          },
+          "average_delivery_costs_per_kwh": {
+            "amount": 4400385
+          },
+          "average_delivery_costs_tax_excluded_per_kwh": {
+            "amount": 3291904
+          },
+          "average_production_costs_per_kwh": {
+            "amount": 0
+          },
+          "average_production_costs_tax_excluded_per_kwh": {
+            "amount": 0
+          },
+          "net_volume": {
+            "wh": 9830
+          }
+        }
+      },
+      "gas_costs": {
+        "gas_delivery_costs": {
+          "amount": 53522844
+        },
+        "gas_delivery_costs_tax_excluded": {
+          "amount": 31500846
+        },
+        "gas_delivery_volume": {
+          "dm3": 3030
+        },
+        "contracted_gas_delivery_volume": {
+          "dm3": 3030
+        },
+        "aggregate": {
+          "gas_usage_costs": {
+            "amount": 53522844
+          },
+          "average_gas_usage_costs_per_m3": {
+            "amount": 17664305
+          }
+        }
+      },
+      "aggregate": {
+        "energy_supply_usage_costs": {
+          "amount": 96778633
+        },
+        "energy_supply_usage_costs_electricity_tax_excluded": {
+          "amount": 85882265
+        }
+      }
+    },
+    "asset_costs": {
+      "home_battery": {
+        "costs": [],
+        "aggregate": {
+          "flex_costs": {
+            "amount": 0
+          }
+        }
+      },
+      "pv_system": {
+        "costs": [
+          {
+            "flex_costs": {
+              "amount": 0
+            }
+          }
+        ],
+        "aggregate": {
+          "flex_costs": {
+            "amount": 0
+          }
+        }
+      },
+      "charge_point": {
+        "costs": [],
+        "aggregate": {
+          "flex_costs": {
+            "amount": 0
+          }
+        }
+      },
+      "aggregate": {
+        "flex_costs": {
+          "amount": 0
+        }
+      }
+    },
+    "handling_costs": {
+      "electricity": {
+        "energy_tax_refund_costs": {
+          "amount": 0
+        },
+        "grid_operator_costs": {
+          "amount": 0
+        },
+        "standing_charge_costs": {
+          "amount": 0
+        },
+        "aggregate": {
+          "handling_costs": {
+            "amount": 0
+          }
+        }
+      },
+      "gas": {
+        "grid_operator_costs": {
+          "amount": 0
+        },
+        "standing_charge_costs": {
+          "amount": 0
+        },
+        "aggregate": {
+          "handling_costs": {
+            "amount": 0
+          }
+        }
+      },
+      "aggregate": {
+        "handling_costs": {
+          "amount": 0
+        }
+      }
+    },
+    "total_costs": {
+      "energy_usage_costs": {
+        "amount": 96778633
+      },
+      "flextricity_costs": {
+        "amount": 43255789
+      },
+      "average_flextricity_costs_per_kwh": {
+        "amount": 4400385
+      },
+      "total_energy_costs": {
+        "amount": 96778633
+      }
+    }
+  }
+}

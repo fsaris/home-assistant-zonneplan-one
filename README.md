@@ -57,6 +57,29 @@ _Some generic/summary sensors_
    - Gas delivery costs today (excl. tax): `€` _(when there is a Zonneplan gas contract and a gas meter registered in the P1 reader, default disabled)_
 
 
+- Daily energy supply costs _(available when there is a Zonneplan Energy contract)_
+
+   These match the daily costs shown in the app, so they exclude battery trading.
+   Production costs are the compensation for what you returned, as a positive number, like the month/year sensors below.
+
+   These sensors only show the running value of today, they miss the last update of the day and do not build history.
+   For the history use the [daily energy supply costs statistics](#daily-energy-supply-costs).
+   They are fetched once per address, and only while at least one of these sensors is enabled.
+
+   - Net delivery costs today `€` _(default disabled)_
+   - Net delivery costs today (excl. tax) `€` _(default disabled)_
+   - Net production costs today `€` _(default disabled)_
+   - Net production costs today (excl. tax) `€` _(default disabled)_
+   - Net electricity costs today `€` _(delivery minus production, default disabled)_
+   - Net electricity costs today (excl. tax) `€` _(default disabled)_
+   - Total usage costs today `€` _(the "Totaal verbruikskosten" of the app: electricity, gas and flex costs)_
+   - Solar panels flex costs today `€` _(when there are Zonneplan solar panels, default disabled)_
+   - Home battery flex costs today `€` _(when there is a Zonneplan battery, default disabled)_
+   - Charge point flex costs today `€` _(when there is a Zonneplan charge point, default disabled)_
+
+   The flex costs are the result of the dynamic control of that asset, in the sign of the API, like the "Netverdiensten" in the app: earnings are negative.
+
+
 - Net values _(available when there is a Zonneplan Battery)_
 
    - Net delivery costs this month `€` _(default disabled)_
@@ -279,6 +302,17 @@ Ensure you have [HACS](https://hacs.xyz/) installed.
 `Gas verbruik` is what you used from the gas grid (`statistic_id` => `zonneplan_one:gas_{connections_uuid}`)
 
 _See [Fetching historical data for Electricity and Gas usage](#fetching-historical-data-for-electricity-and-gas-usage) how to fetch more historical data for these sensors._
+
+#### Daily energy supply costs
+When there is a Zonneplan Energy contract the costs shown in the app are available as statistics, with the final values of each day.
+They are only collected while at least one of the [daily energy supply costs sensors](#available-devicessensors) is enabled:
+
+- `Netto afname kosten` (`statistic_id` => `zonneplan_one:energy_supply_delivery_costs_{address_uuid}`)
+- `Netto afname kosten (excl. btw)` (`statistic_id` => `zonneplan_one:energy_supply_delivery_costs_excl_tax_{address_uuid}`)
+- `Netto teruglevering vergoeding` (`statistic_id` => `zonneplan_one:energy_supply_production_compensation_{address_uuid}`)
+- `Netto teruglevering vergoeding (excl. btw)` (`statistic_id` => `zonneplan_one:energy_supply_production_compensation_excl_tax_{address_uuid}`)
+
+Zonneplan only provides these costs per day, so the total of a day is stored at 00:00 of that day and they are only meaningful per day or longer, not per hour.
 
 ## Using full forecast in graphs, tables and/or automations
 
@@ -993,7 +1027,7 @@ With this action you can fetch the P1 Electricity and Gas data history that's al
 Go to [Developer Tools -> Actions](https://my.home-assistant.io/redirect/developer_services/) and search for `zonneplan_one.fetch_historical_data` and fill the required fields.
 
 Fields of the action are:
-- Endpoint: `electricity`/`gas`
+- Endpoint: `electricity`/`gas`/`energy_supply_costs`
 - Start date: fill this with the start date of your contract
 
 

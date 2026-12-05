@@ -29,8 +29,13 @@ def auto_enable_custom_integrations(request: pytest.FixtureRequest) -> None:
     Let Home Assistant load the integration from custom_components, in tests that use `hass`.
 
     The integration depends on recorder, which has to start before the `hass` fixture.
+    The frozen clock and the login guard start before it as well: fixtures stop in reverse order,
+    and a refresh still running while `hass` stops would otherwise see the real date, take the
+    test token for expired and refresh it with a real request.
     """
     if "hass" in request.fixturenames:
+        request.getfixturevalue("frozen_time")
+        request.getfixturevalue("no_real_login_requests")
         request.getfixturevalue("recorder_mock")
         request.getfixturevalue("enable_custom_integrations")
 
