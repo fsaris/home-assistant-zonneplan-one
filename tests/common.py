@@ -105,6 +105,8 @@ def mock_connection(aioclient_mock: AiohttpClientMocker, connection_uuid: str, c
     aioclient_mock.get(f"{base}/gas", json={"data": connection.get("gas_data") or {}})
     aioclient_mock.get(f"{base}/pv-installation", json={"data": connection.get("pv_data") or {}})
     aioclient_mock.get(f"{base}/electricity-home-consumption", json=load_fixture("home_usage.json"))
+    profile_fractions = connection.get("electricity_cost_estimate_data") or load_fixture("profile_fractions.json")["data"]
+    aioclient_mock.get(f"{base}/profile-fractions", json={"data": profile_fractions})
     # Statistics backfill: an empty day is valid and keeps these tests off the statistics code paths.
     aioclient_mock.get(re.compile(re.escape(base) + r"/.*/charts/hours\?"), json={"data": {"measurement_groups": []}})
 

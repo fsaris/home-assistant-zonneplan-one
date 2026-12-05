@@ -37,6 +37,18 @@
       },
       "current_epex_price": {
         "name": "Current EPEX price"
+      },
+      "estimated_costs_this_month": {
+        "name": "Estimated costs this month"
+      },
+      "estimated_costs_next_month": {
+        "name": "Estimated costs next month"
+      },
+      "estimated_yearly_costs": {
+        "name": "Estimated yearly costs"
+      },
+      "monthly_deposit_amount": {
+        "name": "Monthly advance"
       }
     },
     "select": {
