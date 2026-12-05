@@ -107,6 +107,11 @@ _Sensors available if you have a Zonneplan Electricity contract._
 - Most expensive hour today: `€/kWh` _(default disabled, attribute `details` hold timestamp and excl tax amount)_
 - Cheapest quarter-hour today: `€/kWh` _(default disabled, attribute `details` hold timestamp and excl tax amount)_
 - Most expensive quarter-hour today: `€/kWh` _(default disabled, attribute `details` hold timestamp and excl tax amount)_
+- Cheapest hour tomorrow: `€/kWh` _(default disabled, unknown until tomorrow's prices are published, attribute `details` hold timestamp and excl tax amount)_
+- Most expensive hour tomorrow: `€/kWh` _(default disabled, unknown until tomorrow's prices are published, attribute `details` hold timestamp and excl tax amount)_
+- Cheapest quarter-hour tomorrow: `€/kWh` _(default disabled, unknown until tomorrow's prices are published, attribute `details` hold timestamp and excl tax amount)_
+- Most expensive quarter-hour tomorrow: `€/kWh` _(default disabled, unknown until tomorrow's prices are published, attribute `details` hold timestamp and excl tax amount)_
+- Tomorrow's electricity prices available: `on/off` _(binary sensor, `on` once the hourly and quarter-hourly prices run until the end of tomorrow)_
 - Sustainability score
 - Status message _(default disabled)_
 - Status tip

@@ -69,6 +69,18 @@
       "most_expensive_quarter_hour_today": {
         "name": "Most expensive quarter-hour today"
       },
+      "cheapest_hour_tomorrow": {
+        "name": "Cheapest hour tomorrow"
+      },
+      "most_expensive_hour_tomorrow": {
+        "name": "Most expensive hour tomorrow"
+      },
+      "cheapest_quarter_hour_tomorrow": {
+        "name": "Cheapest quarter-hour tomorrow"
+      },
+      "most_expensive_quarter_hour_tomorrow": {
+        "name": "Most expensive quarter-hour tomorrow"
+      },
       "current_gas_tariff": {
         "name": "Current gas tariff"
       },
@@ -350,6 +362,9 @@
       }
     },
     "binary_sensor": {
+      "tomorrow_prices_available": {
+        "name": "Tomorrow's electricity prices available"
+      },
       "dynamic_charging_enabled": {
         "name": "Powerplay"
       },

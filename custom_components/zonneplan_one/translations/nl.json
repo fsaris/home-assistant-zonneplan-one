@@ -81,6 +81,18 @@
       "most_expensive_quarter_hour_today": {
         "name": "Duurste kwartier vandaag"
       },
+      "cheapest_hour_tomorrow": {
+        "name": "Goedkoopste uur morgen"
+      },
+      "most_expensive_hour_tomorrow": {
+        "name": "Duurste uur morgen"
+      },
+      "cheapest_quarter_hour_tomorrow": {
+        "name": "Goedkoopste kwartier morgen"
+      },
+      "most_expensive_quarter_hour_tomorrow": {
+        "name": "Duurste kwartier morgen"
+      },
       "current_gas_tariff": {
         "name": "Huidig gastarief"
       },
@@ -498,6 +510,9 @@
       }
     },
     "binary_sensor": {
+      "tomorrow_prices_available": {
+        "name": "Stroomprijzen van morgen beschikbaar"
+      },
       "dynamic_charging_enabled": {
         "name": "Powerplay"
       },

@@ -309,6 +309,70 @@ SENSOR_TYPES: dict[
                 )
             ],
         ),
+        "cheapest_hour_tomorrow": ZonneplanSensorEntityDescription(
+            key="tomorrows_prices_per_hour_ordered.0.price_tax_included.amount",
+            name="Cheapest hourly electricity tariff tomorrow",
+            translation_key="cheapest_hour_tomorrow",
+            icon="mdi:cash",
+            value_factor=0.0000001,
+            native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
+            suggested_display_precision=4,
+            state_class=SensorStateClass.MEASUREMENT,
+            attributes=[
+                Attribute(
+                    key="tomorrows_prices_per_hour_ordered.0",
+                    label="details",
+                )
+            ],
+        ),
+        "most_expensive_hour_tomorrow": ZonneplanSensorEntityDescription(
+            key="tomorrows_prices_per_hour_ordered.-1.price_tax_included.amount",
+            name="Most expensive hourly electricity tariff tomorrow",
+            translation_key="most_expensive_hour_tomorrow",
+            icon="mdi:cash",
+            value_factor=0.0000001,
+            native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
+            suggested_display_precision=4,
+            state_class=SensorStateClass.MEASUREMENT,
+            attributes=[
+                Attribute(
+                    key="tomorrows_prices_per_hour_ordered.-1",
+                    label="details",
+                )
+            ],
+        ),
+        "cheapest_quarter_hour_tomorrow": ZonneplanSensorEntityDescription(
+            key="tomorrows_prices_per_quarter_hour_ordered.0.price_tax_included.amount",
+            name="Cheapest quarter-hourly electricity tariff tomorrow",
+            translation_key="cheapest_quarter_hour_tomorrow",
+            icon="mdi:cash",
+            value_factor=0.0000001,
+            native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
+            suggested_display_precision=4,
+            state_class=SensorStateClass.MEASUREMENT,
+            attributes=[
+                Attribute(
+                    key="tomorrows_prices_per_quarter_hour_ordered.0",
+                    label="details",
+                )
+            ],
+        ),
+        "most_expensive_quarter_hour_tomorrow": ZonneplanSensorEntityDescription(
+            key="tomorrows_prices_per_quarter_hour_ordered.-1.price_tax_included.amount",
+            name="Most expensive quarter-hourly electricity tariff tomorrow",
+            translation_key="most_expensive_quarter_hour_tomorrow",
+            icon="mdi:cash",
+            value_factor=0.0000001,
+            native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
+            suggested_display_precision=4,
+            state_class=SensorStateClass.MEASUREMENT,
+            attributes=[
+                Attribute(
+                    key="tomorrows_prices_per_quarter_hour_ordered.-1",
+                    label="details",
+                )
+            ],
+        ),
         "forecast_tariff_1": ZonneplanSensorEntityDescription(
             key="forecast_tariff_1",
             key_lambda=lambda: (
@@ -1548,6 +1612,15 @@ SENSOR_TYPES: dict[
 }
 
 BINARY_SENSORS_TYPES: dict[str, dict[str, ZonneplanBinarySensorEntityDescription]] = {
+    ELECTRICITY_PRICES: {
+        "tomorrow_prices_available": ZonneplanBinarySensorEntityDescription(
+            key="tomorrow_prices_available",
+            name="Tomorrow's electricity prices available",
+            translation_key="tomorrow_prices_available",
+            icon="mdi:calendar-clock",
+            entity_registry_enabled_default=True,
+        ),
+    },
     BATTERY: {
         "dynamic_charging_enabled": ZonneplanBinarySensorEntityDescription(
             key="contracts.{install_index}.meta.dynamic_charging_enabled",
