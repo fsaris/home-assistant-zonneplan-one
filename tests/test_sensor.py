@@ -7,7 +7,12 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from .common import BATTERY_UUID, CHARGE_POINT_UUID, CONNECTION_UUID, entity_id_for, load_fixture, mock_api, refresh_coordinators
+from custom_components.zonneplan_one.coordinators.electricity_prices_data_coordinator import (
+    enrich_quarter_hourly_market_prices,
+    get_price_series_from_chart_data,
+)
+
+from .common import BATTERY_UUID, CHARGE_POINT_UUID, CONNECTION_UUID, entity_id_for, load_fixture, mock_api, price_chart, refresh_coordinators
 from .conftest import NOW
 
 CONNECTION = CONNECTION_UUID
@@ -42,6 +47,22 @@ async def test_sensor_values(hass: HomeAssistant, unique_id: str, expected: str)
 def _captured_price(name: str, start: str) -> int:
     prices = load_fixture(name)["data"]["chart"]["series"]["prices"]
     return next(price["price_tax_included"]["amount"] for price in prices if price["start_date"] == start)
+
+
+async def test_current_return_and_epex_prices(hass: HomeAssistant) -> None:
+    chart = price_chart("prices_electricity_quarter_hourly.json", NOW)
+    prices = enrich_quarter_hourly_market_prices(hass, get_price_series_from_chart_data(chart))
+    current_index = next(index for index, price in enumerate(prices) if price["start_date"] <= NOW < price["end_date"])
+    current, next_quarter = prices[current_index], prices[current_index + 1]
+
+    return_state = _state(hass, f"{CONNECTION}_current_return_price")
+    epex_state = _state(hass, f"{CONNECTION}_current_epex_price")
+
+    assert float(return_state.state) == pytest.approx(current["return_price"])
+    assert return_state.attributes["bonus_active"] is current["bonus_active"]
+    assert return_state.attributes["next_quarter"] == pytest.approx(next_quarter["return_price"])
+    assert float(epex_state.state) == pytest.approx(current["epex_price"])
+    assert epex_state.attributes["next_quarter"] == pytest.approx(next_quarter["epex_price"])
 
 
 async def test_current_tariff_is_the_price_of_the_current_hour(hass: HomeAssistant) -> None:

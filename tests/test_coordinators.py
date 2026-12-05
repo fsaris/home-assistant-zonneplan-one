@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.zonneplan_one.const import GAS_NEXT_PRICE_HOUR, get_gas_hour
+from custom_components.zonneplan_one.const import GAS_NEXT_PRICE_HOUR, _get_gas_hour
 from custom_components.zonneplan_one.coordinators.account_data_coordinator import ConnectionCoordinators
 from custom_components.zonneplan_one.coordinators.battery_charts_data_coordinator import _parse_day_chart, _parse_month_chart
 
@@ -221,9 +221,9 @@ async def test_gas_prices_are_indexed_per_hour(coordinators: ConnectionCoordinat
     prices = coordinators.gas_prices.data["gas_prices"]
     captured = load_fixture("prices_gas_daily.json")["data"]["chart"]["series"]["prices"]
 
-    assert prices[get_gas_hour("current")]["price_tax_included"]["amount"] == captured[0]["price_tax_included"]["amount"]
+    assert prices[_get_gas_hour("current")]["price_tax_included"]["amount"] == captured[0]["price_tax_included"]["amount"]
     # The captured chart only holds today's price: tomorrow's isn't published yet.
-    assert get_gas_hour("next") not in prices
+    assert _get_gas_hour("next") not in prices
 
 
 @pytest.mark.usefixtures("entity_registry_enabled_by_default")
@@ -272,5 +272,5 @@ def test_empty_chart_group_is_ignored(parse: Any) -> None:
 def test_gas_price_day_changes_at_six(freezer: Any, now: str, current: str, following: str) -> None:
     freezer.move_to(now)
 
-    assert get_gas_hour("current") == f"{current} {GAS_NEXT_PRICE_HOUR:02d}"
-    assert get_gas_hour("next") == f"{following} {GAS_NEXT_PRICE_HOUR:02d}"
+    assert _get_gas_hour("current") == f"{current} {GAS_NEXT_PRICE_HOUR:02d}"
+    assert _get_gas_hour("next") == f"{following} {GAS_NEXT_PRICE_HOUR:02d}"
