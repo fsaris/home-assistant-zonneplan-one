@@ -58,11 +58,16 @@ VERSION = "2026.10.0"
 
 ZONNEPLAN_API_TIME_ZONE = dt_util.get_time_zone("Europe/Amsterdam")
 
+VAT_FACTOR = 1.21
+ZONNEPLAN_RETURN_MARKUP_EUR = 0.02
+RETURN_BONUS_FACTOR = 1.1
+
 
 @dataclass
 class Attribute:
-    key: str
     label: str
+    key: str = ""
+    key_lambda: Callable[[], str] | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -120,7 +125,18 @@ class ZonneplanDateTimeEntityDescription(DateTimeEntityDescription):
     has_entity_name: bool = True
 
 
-def get_gas_hour(param: str) -> str:
+def _current_quarter_lookup_key() -> str:
+    now = datetime.now(ZONNEPLAN_API_TIME_ZONE)
+    return now.replace(minute=(now.minute // 15) * 15, second=0, microsecond=0).strftime("%Y-%m-%d %H:%M")
+
+
+def _next_quarter_lookup_key() -> str:
+    now = datetime.now(ZONNEPLAN_API_TIME_ZONE)
+    current = now.replace(minute=(now.minute // 15) * 15, second=0, microsecond=0)
+    return (current + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M")
+
+
+def _get_gas_hour(param: str) -> str:
     """Get gas date_hour key."""
     now = dt_util.now(ZONNEPLAN_API_TIME_ZONE)
     start = now.replace(hour=GAS_NEXT_PRICE_HOUR) if now.hour >= GAS_NEXT_PRICE_HOUR else (now - timedelta(days=1)).replace(hour=GAS_NEXT_PRICE_HOUR)
@@ -227,6 +243,44 @@ SENSOR_TYPES: dict[
                     key="price_per_quarter_hour",
                     label="forecast",
                 )
+            ],
+        ),
+        "current_return_price": ZonneplanSensorEntityDescription(
+            key="current_return_price",
+            key_lambda=lambda: f"price_per_date_and_quarter_hour.{_current_quarter_lookup_key()}.return_price",
+            name="Current return price",
+            translation_key="current_return_price",
+            icon="mdi:cash-refund",
+            native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
+            suggested_display_precision=4,
+            state_class=SensorStateClass.MEASUREMENT,
+            entity_registry_enabled_default=True,
+            attributes=[
+                Attribute(
+                    label="bonus_active",
+                    key_lambda=lambda: f"price_per_date_and_quarter_hour.{_current_quarter_lookup_key()}.bonus_active",
+                ),
+                Attribute(
+                    label="next_quarter",
+                    key_lambda=lambda: f"price_per_date_and_quarter_hour.{_next_quarter_lookup_key()}.return_price",
+                ),
+            ],
+        ),
+        "current_epex_price": ZonneplanSensorEntityDescription(
+            key="current_epex_price",
+            key_lambda=lambda: f"price_per_date_and_quarter_hour.{_current_quarter_lookup_key()}.epex_price",
+            name="Current EPEX price",
+            translation_key="current_epex_price",
+            icon="mdi:chart-line",
+            native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
+            suggested_display_precision=4,
+            state_class=SensorStateClass.MEASUREMENT,
+            entity_registry_enabled_default=True,
+            attributes=[
+                Attribute(
+                    label="next_quarter",
+                    key_lambda=lambda: f"price_per_date_and_quarter_hour.{_next_quarter_lookup_key()}.epex_price",
+                ),
             ],
         ),
         "current_hourly_electricity_tariff": ZonneplanSensorEntityDescription(
@@ -459,7 +513,7 @@ SENSOR_TYPES: dict[
     GAS_PRICES: {
         "current_tariff_gas": ZonneplanSensorEntityDescription(
             key="gas_price",
-            key_lambda=lambda: f"gas_prices.{get_gas_hour('current')}.price_tax_included.amount",
+            key_lambda=lambda: f"gas_prices.{_get_gas_hour('current')}.price_tax_included.amount",
             name="Current gas tariff",
             translation_key="current_gas_tariff",
             icon="mdi:cash",
@@ -478,7 +532,7 @@ SENSOR_TYPES: dict[
         ),
         "next_tariff_gas": ZonneplanSensorEntityDescription(
             key="gas_price_next",
-            key_lambda=lambda: f"gas_prices.{get_gas_hour('next')}.price_tax_included.amount",
+            key_lambda=lambda: f"gas_prices.{_get_gas_hour('next')}.price_tax_included.amount",
             name="Next gas tariff",
             translation_key="next_gas_tariff",
             icon="mdi:cash",
@@ -651,7 +705,7 @@ SENSOR_TYPES: dict[
                 key="measurement_groups.2.meta.delivery_costs_incl_tax",
                 name="Electricity delivery costs this month",
                 translation_key="electricity_delivery_costs_this_month",
-                native_unit_of_measurement=CURRENCY_EURO,
+                native_unit_of_measurement="EUR",
                 device_class=SensorDeviceClass.MONETARY,
                 state_class=SensorStateClass.TOTAL,
                 value_factor=0.0000001,
@@ -662,7 +716,7 @@ SENSOR_TYPES: dict[
                 key="measurement_groups.2.meta.delivery_costs_excl_tax",
                 name="Electricity delivery costs this month (excl. tax)",
                 translation_key="electricity_delivery_costs_this_month_excl_tax",
-                native_unit_of_measurement=CURRENCY_EURO,
+                native_unit_of_measurement="EUR",
                 device_class=SensorDeviceClass.MONETARY,
                 state_class=SensorStateClass.TOTAL,
                 value_factor=0.0000001,
@@ -673,7 +727,7 @@ SENSOR_TYPES: dict[
                 key="measurement_groups.3.meta.delivery_costs_incl_tax",
                 name="Electricity delivery costs this year",
                 translation_key="electricity_delivery_costs_this_year",
-                native_unit_of_measurement=CURRENCY_EURO,
+                native_unit_of_measurement="EUR",
                 device_class=SensorDeviceClass.MONETARY,
                 state_class=SensorStateClass.TOTAL,
                 value_factor=0.0000001,
@@ -684,7 +738,7 @@ SENSOR_TYPES: dict[
                 key="measurement_groups.3.meta.delivery_costs_excl_tax",
                 name="Electricity delivery costs this year (excl. tax)",
                 translation_key="electricity_delivery_costs_this_year_excl_tax",
-                native_unit_of_measurement=CURRENCY_EURO,
+                native_unit_of_measurement="EUR",
                 device_class=SensorDeviceClass.MONETARY,
                 state_class=SensorStateClass.TOTAL,
                 value_factor=0.0000001,
@@ -696,66 +750,54 @@ SENSOR_TYPES: dict[
                 name="Electricity delivery price per unit today",
                 translation_key="electricity_delivery_price_per_unit_today",
                 value_factor=0.0000001,
-                device_class=SensorDeviceClass.MONETARY,
-                native_unit_of_measurement="EUR",
+                native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
                 entity_registry_enabled_default=False,
-                state_class=SensorStateClass.TOTAL,
-                last_reset_key="measurement_groups.0.date",
+                state_class=SensorStateClass.MEASUREMENT,
             ),
             "electricity_delivery_price_per_unit_excl_tax": ZonneplanSensorEntityDescription(
                 key="measurement_groups.0.meta.delivery_price_per_unit_excl_tax",
                 name="Electricity delivery price per unit today (excl. tax)",
                 translation_key="electricity_delivery_price_per_unit_today_excl_tax",
                 value_factor=0.0000001,
-                device_class=SensorDeviceClass.MONETARY,
-                native_unit_of_measurement="EUR",
+                native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
                 entity_registry_enabled_default=False,
-                state_class=SensorStateClass.TOTAL,
-                last_reset_key="measurement_groups.0.date",
+                state_class=SensorStateClass.MEASUREMENT,
             ),
             "electricity_delivery_price_per_unit_this_month": ZonneplanSensorEntityDescription(
                 key="measurement_groups.2.meta.delivery_price_per_unit_incl_tax",
                 name="Electricity delivery price per unit this month",
                 translation_key="electricity_delivery_price_per_unit_this_month",
-                native_unit_of_measurement=CURRENCY_EURO,
-                device_class=SensorDeviceClass.MONETARY,
-                state_class=SensorStateClass.TOTAL,
+                native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
+                state_class=SensorStateClass.MEASUREMENT,
                 value_factor=0.0000001,
                 none_value_behaviour=NONE_IS_ZERO,
-                last_reset_key="measurement_groups.2.date",
             ),
             "electricity_delivery_price_per_unit_excl_tax_this_month": ZonneplanSensorEntityDescription(
                 key="measurement_groups.2.meta.delivery_price_per_unit_excl_tax",
                 name="Electricity delivery price per unit this month (excl. tax)",
                 translation_key="electricity_delivery_price_per_unit_this_month_excl_tax",
-                native_unit_of_measurement=CURRENCY_EURO,
-                device_class=SensorDeviceClass.MONETARY,
-                state_class=SensorStateClass.TOTAL,
+                native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
+                state_class=SensorStateClass.MEASUREMENT,
                 value_factor=0.0000001,
                 none_value_behaviour=NONE_IS_ZERO,
-                last_reset_key="measurement_groups.2.date",
             ),
             "electricity_delivery_price_per_unit_this_year": ZonneplanSensorEntityDescription(
                 key="measurement_groups.3.meta.delivery_price_per_unit_incl_tax",
                 name="Electricity delivery price per unit this year",
                 translation_key="electricity_delivery_price_per_unit_this_year",
-                native_unit_of_measurement=CURRENCY_EURO,
-                device_class=SensorDeviceClass.MONETARY,
-                state_class=SensorStateClass.TOTAL,
+                native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
+                state_class=SensorStateClass.MEASUREMENT,
                 value_factor=0.0000001,
                 none_value_behaviour=NONE_IS_ZERO,
-                last_reset_key="measurement_groups.3.date",
             ),
             "electricity_delivery_price_per_unit_excl_tax_this_year": ZonneplanSensorEntityDescription(
                 key="measurement_groups.3.meta.delivery_price_per_unit_excl_tax",
                 name="Electricity delivery price per unit this year (excl. tax)",
                 translation_key="electricity_delivery_price_per_unit_this_year_excl_tax",
-                native_unit_of_measurement=CURRENCY_EURO,
-                device_class=SensorDeviceClass.MONETARY,
-                state_class=SensorStateClass.TOTAL,
+                native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
+                state_class=SensorStateClass.MEASUREMENT,
                 value_factor=0.0000001,
                 none_value_behaviour=NONE_IS_ZERO,
-                last_reset_key="measurement_groups.3.date",
             ),
             "electricity_production_costs_incl_tax": ZonneplanSensorEntityDescription(
                 key="measurement_groups.0.meta.production_costs_incl_tax",
@@ -785,7 +827,7 @@ SENSOR_TYPES: dict[
                 key="measurement_groups.2.meta.production_costs_incl_tax",
                 name="Electricity production costs this month",
                 translation_key="electricity_production_costs_this_month",
-                native_unit_of_measurement=CURRENCY_EURO,
+                native_unit_of_measurement="EUR",
                 device_class=SensorDeviceClass.MONETARY,
                 state_class=SensorStateClass.TOTAL,
                 value_factor=0.0000001,
@@ -796,7 +838,7 @@ SENSOR_TYPES: dict[
                 key="measurement_groups.2.meta.production_costs_excl_tax",
                 name="Electricity production costs this month (excl. tax)",
                 translation_key="electricity_production_costs_this_month_excl_tax",
-                native_unit_of_measurement=CURRENCY_EURO,
+                native_unit_of_measurement="EUR",
                 device_class=SensorDeviceClass.MONETARY,
                 state_class=SensorStateClass.TOTAL,
                 value_factor=0.0000001,
@@ -807,7 +849,7 @@ SENSOR_TYPES: dict[
                 key="measurement_groups.3.meta.production_costs_incl_tax",
                 name="Electricity production costs this year",
                 translation_key="electricity_production_costs_this_year",
-                native_unit_of_measurement=CURRENCY_EURO,
+                native_unit_of_measurement="EUR",
                 device_class=SensorDeviceClass.MONETARY,
                 state_class=SensorStateClass.TOTAL,
                 value_factor=0.0000001,
@@ -818,7 +860,7 @@ SENSOR_TYPES: dict[
                 key="measurement_groups.3.meta.production_costs_excl_tax",
                 name="Electricity production costs this year (excl. tax)",
                 translation_key="electricity_production_costs_this_year_excl_tax",
-                native_unit_of_measurement=CURRENCY_EURO,
+                native_unit_of_measurement="EUR",
                 device_class=SensorDeviceClass.MONETARY,
                 state_class=SensorStateClass.TOTAL,
                 value_factor=0.0000001,
@@ -830,66 +872,54 @@ SENSOR_TYPES: dict[
                 name="Electricity production price per unit today",
                 translation_key="electricity_production_price_per_unit_today",
                 value_factor=0.0000001,
-                device_class=SensorDeviceClass.MONETARY,
-                native_unit_of_measurement="EUR",
+                native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
                 entity_registry_enabled_default=False,
-                state_class=SensorStateClass.TOTAL,
-                last_reset_key="measurement_groups.0.date",
+                state_class=SensorStateClass.MEASUREMENT,
             ),
             "electricity_production_price_per_unit_excl_tax": ZonneplanSensorEntityDescription(
                 key="measurement_groups.0.meta.production_price_per_unit_excl_tax",
                 name="Electricity production price per unit today (excl. tax)",
                 translation_key="electricity_production_price_per_unit_today_excl_tax",
                 value_factor=0.0000001,
-                device_class=SensorDeviceClass.MONETARY,
-                native_unit_of_measurement="EUR",
+                native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
                 entity_registry_enabled_default=False,
-                state_class=SensorStateClass.TOTAL,
-                last_reset_key="measurement_groups.0.date",
+                state_class=SensorStateClass.MEASUREMENT,
             ),
             "electricity_production_price_per_unit_this_month": ZonneplanSensorEntityDescription(
                 key="measurement_groups.2.meta.production_price_per_unit_incl_tax",
                 name="Electricity production price per unit this month",
                 translation_key="electricity_production_price_per_unit_this_month",
-                native_unit_of_measurement=CURRENCY_EURO,
-                device_class=SensorDeviceClass.MONETARY,
-                state_class=SensorStateClass.TOTAL,
+                native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
+                state_class=SensorStateClass.MEASUREMENT,
                 value_factor=0.0000001,
                 none_value_behaviour=NONE_IS_ZERO,
-                last_reset_key="measurement_groups.2.date",
             ),
             "electricity_production_price_per_unit_excl_tax_this_month": ZonneplanSensorEntityDescription(
                 key="measurement_groups.2.meta.production_price_per_unit_excl_tax",
                 name="Electricity production price per unit this month (excl. tax)",
                 translation_key="electricity_production_price_per_unit_this_month_excl_tax",
-                native_unit_of_measurement=CURRENCY_EURO,
-                device_class=SensorDeviceClass.MONETARY,
-                state_class=SensorStateClass.TOTAL,
+                native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
+                state_class=SensorStateClass.MEASUREMENT,
                 value_factor=0.0000001,
                 none_value_behaviour=NONE_IS_ZERO,
-                last_reset_key="measurement_groups.2.date",
             ),
             "electricity_production_price_per_unit_this_year": ZonneplanSensorEntityDescription(
                 key="measurement_groups.3.meta.production_price_per_unit_incl_tax",
                 name="Electricity production price per unit this year",
                 translation_key="electricity_production_price_per_unit_this_year",
-                native_unit_of_measurement=CURRENCY_EURO,
-                device_class=SensorDeviceClass.MONETARY,
-                state_class=SensorStateClass.TOTAL,
+                native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
+                state_class=SensorStateClass.MEASUREMENT,
                 value_factor=0.0000001,
                 none_value_behaviour=NONE_IS_ZERO,
-                last_reset_key="measurement_groups.3.date",
             ),
             "electricity_production_price_per_unit_excl_tax_this_year": ZonneplanSensorEntityDescription(
                 key="measurement_groups.3.meta.production_price_per_unit_excl_tax",
                 name="Electricity production price per unit this year (excl. tax)",
                 translation_key="electricity_production_price_per_unit_this_year_excl_tax",
-                native_unit_of_measurement=CURRENCY_EURO,
-                device_class=SensorDeviceClass.MONETARY,
-                state_class=SensorStateClass.TOTAL,
+                native_unit_of_measurement=f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
+                state_class=SensorStateClass.MEASUREMENT,
                 value_factor=0.0000001,
                 none_value_behaviour=NONE_IS_ZERO,
-                last_reset_key="measurement_groups.3.date",
             ),
         },
         "install": {
@@ -1292,7 +1322,7 @@ SENSOR_TYPES: dict[
             key="measurement_groups.2.meta.delivery_costs_incl_tax",
             name="Net delivery costs this month",
             translation_key="delivery_costs_this_month",
-            native_unit_of_measurement=CURRENCY_EURO,
+            native_unit_of_measurement="EUR",
             device_class=SensorDeviceClass.MONETARY,
             state_class=SensorStateClass.TOTAL,
             value_factor=0.0000001,
@@ -1303,7 +1333,7 @@ SENSOR_TYPES: dict[
             key="measurement_groups.2.meta.delivery_costs_excl_tax",
             name="Net delivery costs this month (excl. tax)",
             translation_key="delivery_costs_this_month_excl_tax",
-            native_unit_of_measurement=CURRENCY_EURO,
+            native_unit_of_measurement="EUR",
             device_class=SensorDeviceClass.MONETARY,
             state_class=SensorStateClass.TOTAL,
             value_factor=0.0000001,
@@ -1314,7 +1344,7 @@ SENSOR_TYPES: dict[
             key="measurement_groups.3.meta.delivery_costs_incl_tax",
             name="Net delivery costs this year",
             translation_key="delivery_costs_this_year",
-            native_unit_of_measurement=CURRENCY_EURO,
+            native_unit_of_measurement="EUR",
             device_class=SensorDeviceClass.MONETARY,
             state_class=SensorStateClass.TOTAL,
             value_factor=0.0000001,
@@ -1325,7 +1355,7 @@ SENSOR_TYPES: dict[
             key="measurement_groups.3.meta.delivery_costs_excl_tax",
             name="Net delivery costs this year (excl. tax)",
             translation_key="delivery_costs_this_year_excl_tax",
-            native_unit_of_measurement=CURRENCY_EURO,
+            native_unit_of_measurement="EUR",
             device_class=SensorDeviceClass.MONETARY,
             state_class=SensorStateClass.TOTAL,
             value_factor=0.0000001,
@@ -1336,7 +1366,7 @@ SENSOR_TYPES: dict[
             key="measurement_groups.2.meta.production_costs_incl_tax",
             name="Net production costs this month",
             translation_key="production_costs_this_month",
-            native_unit_of_measurement=CURRENCY_EURO,
+            native_unit_of_measurement="EUR",
             device_class=SensorDeviceClass.MONETARY,
             state_class=SensorStateClass.TOTAL,
             value_factor=0.0000001,
@@ -1347,7 +1377,7 @@ SENSOR_TYPES: dict[
             key="measurement_groups.2.meta.production_costs_excl_tax",
             name="Net production costs this month (excl. tax)",
             translation_key="production_costs_this_month_excl_tax",
-            native_unit_of_measurement=CURRENCY_EURO,
+            native_unit_of_measurement="EUR",
             device_class=SensorDeviceClass.MONETARY,
             state_class=SensorStateClass.TOTAL,
             value_factor=0.0000001,
@@ -1358,7 +1388,7 @@ SENSOR_TYPES: dict[
             key="measurement_groups.3.meta.production_costs_incl_tax",
             name="Net production costs this year",
             translation_key="production_costs_this_year",
-            native_unit_of_measurement=CURRENCY_EURO,
+            native_unit_of_measurement="EUR",
             device_class=SensorDeviceClass.MONETARY,
             state_class=SensorStateClass.TOTAL,
             value_factor=0.0000001,
@@ -1369,7 +1399,7 @@ SENSOR_TYPES: dict[
             key="measurement_groups.3.meta.production_costs_excl_tax",
             name="Net production costs this year (excl. tax)",
             translation_key="production_costs_this_year_excl_tax",
-            native_unit_of_measurement=CURRENCY_EURO,
+            native_unit_of_measurement="EUR",
             device_class=SensorDeviceClass.MONETARY,
             state_class=SensorStateClass.TOTAL,
             value_factor=0.0000001,

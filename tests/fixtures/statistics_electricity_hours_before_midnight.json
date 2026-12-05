@@ -1,0 +1,279 @@
+{
+  "data": {
+    "powerplay": [],
+    "measurement_groups": [
+      {
+        "group_type": "multi",
+        "date": "2026-11-11T23:00:00.000000Z",
+        "meta": {
+          "has_supply_contract": true,
+          "over_capacity_kwh": null,
+          "energy_delivered_sum": 11889,
+          "energy_produced_sum": 681,
+          "delivery_costs_excl_tax": 32289882,
+          "delivery_costs_incl_tax": 45468613,
+          "production_costs_excl_tax": 1780561,
+          "production_costs_incl_tax": 2535437,
+          "delivery_price_per_unit_excl_tax": 2715945.9999999995,
+          "delivery_price_per_unit_incl_tax": 3824427.0000000005,
+          "production_price_per_unit_excl_tax": 2614627,
+          "production_price_per_unit_incl_tax": 3723108.7,
+          "result_tax_excluded": 34070443,
+          "result_tax_included": 48004049.99999999
+        },
+        "mutable": true,
+        "type": "hours",
+        "measurements": [
+          {
+            "values": {
+              "d": 338,
+              "p": 0
+            },
+            "date": "2026-11-11T23:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 818,
+              "p": 0
+            },
+            "date": "2026-11-12T00:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 1108,
+              "p": 0
+            },
+            "date": "2026-11-12T01:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 678,
+              "p": 0
+            },
+            "date": "2026-11-12T02:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 312,
+              "p": 0
+            },
+            "date": "2026-11-12T03:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 226,
+              "p": 0
+            },
+            "date": "2026-11-12T04:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 254,
+              "p": 0
+            },
+            "date": "2026-11-12T05:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 324,
+              "p": 0
+            },
+            "date": "2026-11-12T06:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 1110,
+              "p": 0
+            },
+            "date": "2026-11-12T07:00:00.000000Z",
+            "meta": {
+              "tariff_group": "normal"
+            }
+          },
+          {
+            "values": {
+              "d": 280,
+              "p": 0
+            },
+            "date": "2026-11-12T08:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 56,
+              "p": -79
+            },
+            "date": "2026-11-12T09:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 615,
+              "p": -115
+            },
+            "date": "2026-11-12T10:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 15,
+              "p": -266
+            },
+            "date": "2026-11-12T11:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 33,
+              "p": -175
+            },
+            "date": "2026-11-12T12:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 48,
+              "p": -28
+            },
+            "date": "2026-11-12T13:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 117,
+              "p": -18
+            },
+            "date": "2026-11-12T14:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 287,
+              "p": 0
+            },
+            "date": "2026-11-12T15:00:00.000000Z",
+            "meta": {
+              "tariff_group": "normal"
+            }
+          },
+          {
+            "values": {
+              "d": 411,
+              "p": 0
+            },
+            "date": "2026-11-12T16:00:00.000000Z",
+            "meta": {
+              "tariff_group": "normal"
+            }
+          },
+          {
+            "values": {
+              "d": 417,
+              "p": 0
+            },
+            "date": "2026-11-12T17:00:00.000000Z",
+            "meta": {
+              "tariff_group": "normal"
+            }
+          },
+          {
+            "values": {
+              "d": 798,
+              "p": 0
+            },
+            "date": "2026-11-12T18:00:00.000000Z",
+            "meta": {
+              "tariff_group": "normal"
+            }
+          },
+          {
+            "values": {
+              "d": 2123,
+              "p": 0
+            },
+            "date": "2026-11-12T19:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 953,
+              "p": 0
+            },
+            "date": "2026-11-12T20:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 380,
+              "p": 0
+            },
+            "date": "2026-11-12T21:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          },
+          {
+            "values": {
+              "d": 188,
+              "p": 0
+            },
+            "date": "2026-11-12T22:00:00.000000Z",
+            "meta": {
+              "tariff_group": "low"
+            }
+          }
+        ],
+        "totals": {
+          "d": 11889,
+          "p": 681
+        },
+        "labels": {
+          "d": "verbruik",
+          "p": "teruglevering"
+        }
+      }
+    ]
+  }
+}
