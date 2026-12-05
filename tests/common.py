@@ -30,7 +30,8 @@ BATTERY_UUID = "00000000-0000-4000-8000-000000000029"
 CHARGE_POINT_UUID = "00000000-0000-4000-8000-000000000027"
 CONNECTION_FIXTURES = sorted(path.name for path in FIXTURE_DIR.glob("connection*.json"))
 ORGANIZATION_UUID = "organization"
-ADDRESS_ID = "address"
+# Shaped like the real one: postcode and house number.
+ADDRESS_ID = "1234AB5"
 ADDRESS_UUID = "address-group"
 ENERGY_SUPPLY_COSTS_URL = re.compile(rf"{API}/api/organizations/{ORGANIZATION_UUID}/addresses/{ADDRESS_ID}/energy-supply/costs\?")
 
