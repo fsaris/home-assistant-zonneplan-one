@@ -1,6 +1,5 @@
 """Tests that sensors show the values from the API responses."""
 
-from datetime import datetime
 from typing import Any
 
 import pytest
@@ -8,11 +7,9 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.zonneplan_one.electricity_market_prices import (
-    current_quarter_start,
-    epex_price_from_tax_excluded_amount,
-    next_quarter_start,
-    return_price_from_tax_excluded_amount,
+from custom_components.zonneplan_one.coordinators.electricity_prices_data_coordinator import (
+    enrich_quarter_hourly_market_prices,
+    get_price_series_from_chart_data,
 )
 
 from .common import BATTERY_UUID, CHARGE_POINT_UUID, CONNECTION_UUID, entity_id_for, load_fixture, mock_api, price_chart, refresh_coordinators
@@ -54,24 +51,18 @@ def _captured_price(name: str, start: str) -> int:
 
 async def test_current_return_and_epex_prices(hass: HomeAssistant) -> None:
     chart = price_chart("prices_electricity_quarter_hourly.json", NOW)
-    prices = chart["chart"]["series"]["prices"]
-    current = next(price for price in prices if datetime.fromisoformat(price["start_date"]) <= NOW < datetime.fromisoformat(price["end_date"]))
-    current_index = prices.index(current)
-    next_quarter = prices[current_index + 1] if current_index + 1 < len(prices) else None
+    prices = enrich_quarter_hourly_market_prices(hass, get_price_series_from_chart_data(chart))
+    current_index = next(index for index, price in enumerate(prices) if price["start_date"] <= NOW < price["end_date"])
+    current, next_quarter = prices[current_index], prices[current_index + 1]
 
     return_state = _state(hass, f"{CONNECTION}_current_return_price")
     epex_state = _state(hass, f"{CONNECTION}_current_epex_price")
 
-    amount = current["price_tax_excluded"]["amount"]
-    expected_return, expected_bonus = return_price_from_tax_excluded_amount(amount, hass, current_quarter_start())
-    assert float(return_state.state) == pytest.approx(expected_return)
-    assert return_state.attributes["bonus_active"] is expected_bonus
-    assert float(epex_state.state) == pytest.approx(epex_price_from_tax_excluded_amount(amount))
-    if next_quarter:
-        next_amount = next_quarter["price_tax_excluded"]["amount"]
-        next_return, _ = return_price_from_tax_excluded_amount(next_amount, hass, next_quarter_start())
-        assert return_state.attributes["next_quarter"] == pytest.approx(next_return)
-        assert epex_state.attributes["next_quarter"] == pytest.approx(epex_price_from_tax_excluded_amount(next_quarter["price_tax_excluded"]["amount"]))
+    assert float(return_state.state) == pytest.approx(current["return_price"])
+    assert return_state.attributes["bonus_active"] is current["bonus_active"]
+    assert return_state.attributes["next_quarter"] == pytest.approx(next_quarter["return_price"])
+    assert float(epex_state.state) == pytest.approx(current["epex_price"])
+    assert epex_state.attributes["next_quarter"] == pytest.approx(next_quarter["epex_price"])
 
 
 async def test_current_tariff_is_the_price_of_the_current_hour(hass: HomeAssistant) -> None:

@@ -8,12 +8,15 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.event import async_track_point_in_utc_time
+from homeassistant.helpers.sun import is_up
 
 from ..api import AsyncConfigEntryAuth
-from ..const import DOMAIN, ZONNEPLAN_API_TIME_ZONE
-from ..electricity_market_prices import (
-    epex_price_from_tax_excluded_amount,
-    return_price_from_tax_excluded_amount,
+from ..const import (
+    DOMAIN,
+    RETURN_BONUS_FACTOR,
+    VAT_FACTOR,
+    ZONNEPLAN_API_TIME_ZONE,
+    ZONNEPLAN_RETURN_MARKUP_EUR,
 )
 from ..zonneplan_api.types import ZonneplanContract
 from .zonneplan_data_update_coordinator import ZonneplanDataUpdateCoordinator
@@ -62,10 +65,16 @@ def enrich_quarter_hourly_market_prices(hass: HomeAssistant, price_series: list[
     """Add derived EPEX and return prices for each quarter-hour entry."""
     prices = []
     for price_data in price_series:
-        start_date = price_data["start_date"]
         amount = (price_data.get("price_tax_excluded") or {}).get("amount")
-        epex_price = epex_price_from_tax_excluded_amount(amount) if amount is not None else None
-        return_price, bonus_active = return_price_from_tax_excluded_amount(amount, hass, start_date)
+        epex_price = return_price = None
+        bonus_active = False
+        if amount is not None:
+            epex_price = (amount * 0.0000001 - ZONNEPLAN_RETURN_MARKUP_EUR) / VAT_FACTOR
+            return_price = epex_price + ZONNEPLAN_RETURN_MARKUP_EUR
+            # Zonnebonus only applies to positive feed-in prices while the sun is up.
+            bonus_active = return_price > 0 and is_up(hass, price_data["start_date"])
+            if bonus_active:
+                return_price *= RETURN_BONUS_FACTOR
         prices.append(
             {
                 **price_data,

@@ -57,16 +57,9 @@ VERSION = "2026.10.0"
 
 ZONNEPLAN_API_TIME_ZONE = dt_util.get_time_zone("Europe/Amsterdam")
 
-
-def _current_quarter_lookup_key() -> str:
-    now = datetime.now(ZONNEPLAN_API_TIME_ZONE)
-    return now.replace(minute=(now.minute // 15) * 15, second=0, microsecond=0).strftime("%Y-%m-%d %H:%M")
-
-
-def _next_quarter_lookup_key() -> str:
-    now = datetime.now(ZONNEPLAN_API_TIME_ZONE)
-    current = now.replace(minute=(now.minute // 15) * 15, second=0, microsecond=0)
-    return (current + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M")
+VAT_FACTOR = 1.21
+ZONNEPLAN_RETURN_MARKUP_EUR = 0.02
+RETURN_BONUS_FACTOR = 1.1
 
 
 @dataclass
@@ -131,7 +124,18 @@ class ZonneplanDateTimeEntityDescription(DateTimeEntityDescription):
     has_entity_name: bool = True
 
 
-def get_gas_hour(param: str) -> str:
+def _current_quarter_lookup_key() -> str:
+    now = datetime.now(ZONNEPLAN_API_TIME_ZONE)
+    return now.replace(minute=(now.minute // 15) * 15, second=0, microsecond=0).strftime("%Y-%m-%d %H:%M")
+
+
+def _next_quarter_lookup_key() -> str:
+    now = datetime.now(ZONNEPLAN_API_TIME_ZONE)
+    current = now.replace(minute=(now.minute // 15) * 15, second=0, microsecond=0)
+    return (current + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M")
+
+
+def _get_gas_hour(param: str) -> str:
     """Get gas date_hour key."""
     now = dt_util.now(ZONNEPLAN_API_TIME_ZONE)
     start = now.replace(hour=GAS_NEXT_PRICE_HOUR) if now.hour >= GAS_NEXT_PRICE_HOUR else (now - timedelta(days=1)).replace(hour=GAS_NEXT_PRICE_HOUR)
@@ -508,7 +512,7 @@ SENSOR_TYPES: dict[
     GAS_PRICES: {
         "current_tariff_gas": ZonneplanSensorEntityDescription(
             key="gas_price",
-            key_lambda=lambda: f"gas_prices.{get_gas_hour('current')}.price_tax_included.amount",
+            key_lambda=lambda: f"gas_prices.{_get_gas_hour('current')}.price_tax_included.amount",
             name="Current gas tariff",
             translation_key="current_gas_tariff",
             icon="mdi:cash",
@@ -527,7 +531,7 @@ SENSOR_TYPES: dict[
         ),
         "next_tariff_gas": ZonneplanSensorEntityDescription(
             key="gas_price_next",
-            key_lambda=lambda: f"gas_prices.{get_gas_hour('next')}.price_tax_included.amount",
+            key_lambda=lambda: f"gas_prices.{_get_gas_hour('next')}.price_tax_included.amount",
             name="Next gas tariff",
             translation_key="next_gas_tariff",
             icon="mdi:cash",
