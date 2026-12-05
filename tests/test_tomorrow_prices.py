@@ -18,7 +18,7 @@ TOMORROW = NOW.astimezone(ZONNEPLAN_API_TIME_ZONE).date() + timedelta(days=1)
 MIDNIGHT = datetime.combine(TOMORROW, datetime.min.time(), ZONNEPLAN_API_TIME_ZONE)
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 async def refreshed_integration(entity_registry_enabled_by_default: None, hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:  # noqa: ARG001
     await refresh_coordinators(hass, setup_integration)
 
@@ -38,10 +38,12 @@ def _prices_on(name: str, day: Any) -> list[int]:
     ]
 
 
+@pytest.mark.usefixtures("refreshed_integration")
 async def test_tomorrow_prices_are_available(hass: HomeAssistant) -> None:
     assert _state(hass, "binary_sensor", "tomorrow_prices_available").state == "on"
 
 
+@pytest.mark.usefixtures("refreshed_integration")
 @pytest.mark.parametrize(
     ("key", "fixture_name", "pick"),
     [
@@ -58,6 +60,7 @@ async def test_tomorrow_sensors_pick_from_tomorrows_prices(hass: HomeAssistant, 
     assert state.attributes["details"]["start_date"].astimezone(ZONNEPLAN_API_TIME_ZONE).date() == TOMORROW
 
 
+@pytest.mark.usefixtures("refreshed_integration")
 async def test_at_midnight_tomorrow_becomes_today_without_an_api_call(hass: HomeAssistant, setup_integration: MockConfigEntry, freezer: Any) -> None:
     coordinator = setup_integration.runtime_data.coordinators[CONNECTION_UUID].electricity_prices
     # Stop polling, so only the quarter-hourly update can change the sensors.
