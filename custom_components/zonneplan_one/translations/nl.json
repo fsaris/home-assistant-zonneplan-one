@@ -476,13 +476,13 @@
         "name": "Totaal verbruikskosten vandaag"
       },
       "pv_flex_costs_today": {
-        "name": "Zonnepanelen flex kosten vandaag"
+        "name": "Netverdiensten zonnepanelen vandaag"
       },
       "battery_flex_costs_today": {
-        "name": "Thuisbatterij flex kosten vandaag"
+        "name": "Netverdiensten batterij vandaag"
       },
       "charge_point_flex_costs_today": {
-        "name": "Laadpaal flex kosten vandaag"
+        "name": "Netverdiensten laadpaal vandaag"
       },
       "delivery_costs_this_month": {
         "name": "Netto afname deze maand"
