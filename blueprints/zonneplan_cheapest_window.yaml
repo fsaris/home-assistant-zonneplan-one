@@ -14,8 +14,7 @@ blueprint:
        "Target boolean helper".
     3. In Developer Tools > States, check your Zonneplan tariff sensor's
        `forecast` attribute to confirm the exact price field name to use
-       (this has changed across integration versions, e.g.
-       `electricity_price`, `electricity_price_excl_tax`) and fill that in
+       (`price_tax_included` or `price_tax_excluded`) and fill that in
        as "Price field".
     4. Use the resulting helper's `on`/`off` state as a trigger/condition in
        your own appliance automation.
@@ -26,9 +25,11 @@ blueprint:
     price_sensor:
       name: Zonneplan price sensor
       description: >
-        The Zonneplan tariff sensor to read the forecast from (e.g. `Huidig kwartier elektriciteitstarief` or the `Huidig uur elektriciteitstarief` variant).
+        The Zonneplan tariff sensor to read the forecast from: `Current quarter hourly electricity tariff`
+        (`Huidig kwartier elektriciteitstarief`) or `Current hourly electricity tariff` (`Huidig uur elektriciteitstarief`).
 
-        Only sensors with a `forecast` attribute are useful here.
+        The legacy `Current electricity tariff` (`Huidig elektriciteitstarief`) sensor is NOT supported:
+        its forecast entries have no `end_date` and no `amount` field.
       selector:
         entity:
           filter:
@@ -156,13 +157,31 @@ condition: []
 
 action:
   - variables:
+      has_valid_forecast: >-
+          {{ state_attr(price_sensor, 'forecast') | default([], true)
+             | selectattr('start_date', 'defined') | selectattr('end_date', 'defined')
+             | list | count > 0 }}
+  - if:
+      - condition: template
+        value_template: "{{ not has_valid_forecast }}"
+    then:
+      - action: system_log.write
+        data:
+          level: warning
+          logger: blueprints.zonneplan_cheapest_window
+          message: >-
+            {{ price_sensor }} has no usable forecast (entries need `start_date` and `end_date`).
+            Use the 'Current quarter hourly electricity tariff' or 'Current hourly electricity tariff'
+            sensor; the legacy 'Current electricity tariff' sensor is not supported.
+      - stop: "No usable forecast on the selected price sensor"
+  - variables:
       best_window: >-
           {%- set win_start_dt = today_at(window_start) -%}
           {%- set e = today_at(window_end) -%}
           {%- set result = {'found': False, 'is_now': False, 'start': None, avg_price: None} -%}
           {%- set win_end_dt = e if e > today_at(window_start) else e + timedelta(days=1) -%}
           {%- set entries = state_attr(price_sensor, 'forecast') | default([], true) | selectattr('start_date', 'defined')
-                | sort(attribute='start_date') | list -%}
+                | selectattr('end_date', 'defined') | sort(attribute='start_date') | list -%}
           {%- set n = entries | length -%}
           {# duration is given in full hours, when forcast isn't in full hours we multiply by 4 to get quarterly hours to process #}
           {%- set _duration = duration -%}
