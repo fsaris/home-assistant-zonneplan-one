@@ -340,6 +340,12 @@
       "dsmr_version": {
         "name": "DSMR versie"
       },
+      "number_of_phases": {
+        "name": "Aantal fasen"
+      },
+      "max_current_per_phase": {
+        "name": "Maximale stroom per fase"
+      },
       "battery_state": {
         "name": "Batterijstatus",
         "state": {

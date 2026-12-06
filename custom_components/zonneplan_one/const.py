@@ -24,6 +24,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import (
     CURRENCY_EURO,
     EntityCategory,
+    UnitOfElectricCurrent,
     UnitOfEnergy,
     UnitOfLength,
     UnitOfPower,
@@ -44,6 +45,7 @@ PV_INSTALL = "pv_installation"
 P1_INSTALL = "p1_installation"
 P1_ELECTRICITY = "p1_electricity"
 P1_GAS = "p1_gas"
+P1_INSTALLATION_DETAILS = "p1_installation_details"
 ELECTRICITY_HOME_CONSUMPTION = "electricity_home_consumption"
 ENERGY_SUPPLY_COSTS = "energy_supply_costs"
 CHARGE_POINT = "charge_point_installation"
@@ -981,6 +983,27 @@ SENSOR_TYPES: dict[
                 name="Dsmr version",
                 translation_key="dsmr_version",
                 icon="mdi:meter-electric",
+            ),
+        },
+    },
+    P1_INSTALLATION_DETAILS: {
+        "install": {
+            "number_of_phases": ZonneplanSensorEntityDescription(
+                key="contracts.{install_index}.phase_information.number_of_phases",
+                name="Number of phases",
+                translation_key="number_of_phases",
+                icon="mdi:sine-wave",
+                entity_category=EntityCategory.DIAGNOSTIC,
+            ),
+            "max_current_per_phase": ZonneplanSensorEntityDescription(
+                key="contracts.{install_index}.phase_information.max_current_per_phase",
+                name="Max current per phase",
+                translation_key="max_current_per_phase",
+                # The API reports a 3x25A connection as 2500, so assume hundredths of an ampere.
+                value_factor=0.01,
+                native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
+                device_class=SensorDeviceClass.CURRENT,
+                entity_category=EntityCategory.DIAGNOSTIC,
             ),
         },
     },

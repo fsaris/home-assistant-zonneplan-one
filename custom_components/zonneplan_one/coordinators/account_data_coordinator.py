@@ -27,6 +27,7 @@ from .electricity_prices_data_coordinator import ElectricityPricesDataUpdateCoor
 from .energy_supply_costs_data_coordinator import EnergySupplyCostsDataUpdateCoordinator
 from .gas_data_coordinator import GasDataUpdateCoordinator
 from .gas_prices_data_coordinator import GasPricesDataUpdateCoordinator
+from .p1_installation_data_coordinator import P1InstallationDataUpdateCoordinator
 from .pv_data_coordinator import PvDataUpdateCoordinator
 from .summary_data_coordinator import SummaryDataUpdateCoordinator
 from .zonneplan_data_update_coordinator import ZonneplanDataUpdateCoordinator
@@ -45,6 +46,7 @@ class ConnectionCoordinators:
     pv_installation: PvDataUpdateCoordinator | None = None
     p1_electricity: ElectricityDataUpdateCoordinator | None = None
     p1_gas: GasDataUpdateCoordinator | None = None
+    p1_installation_details: P1InstallationDataUpdateCoordinator | None = None
     electricity_home_consumption: ElectricityHomeConsumptionDataUpdateCoordinator | None = None
     energy_supply_costs: EnergySupplyCostsDataUpdateCoordinator | None = None
     charge_point_installation: ChargePointDataUpdateCoordinator | None = None

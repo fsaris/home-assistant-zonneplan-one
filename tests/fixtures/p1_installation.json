@@ -1,0 +1,21 @@
+{
+  "data": {
+    "host_device": {
+      "electricity_meter_identifier": "XXX0001",
+      "gas_meter_identifier": "",
+      "dsmr_version": "50"
+    },
+    "phase_information": {
+      "number_of_phases": 3,
+      "max_current_per_phase": 2500
+    },
+    "dynamic_load_balancing_status_for_connection": null,
+    "dynamic_load_balancing_status_for_p1_installation": null,
+    "status_override": null,
+    "measurement_status": {
+      "first_measured_at": "2025-01-01T12:00:00.000000Z",
+      "last_measured_at": "2025-12-22T17:45:00.000000Z"
+    },
+    "serial_number": "XX-XXXXXXXX"
+  }
+}

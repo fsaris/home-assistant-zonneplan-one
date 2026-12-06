@@ -121,6 +121,10 @@ class AsyncConfigEntryAuth(ZonneplanApi):
             params,
         )
 
+    async def async_get_p1_installation(self, contract_uuid: str) -> dict | None:
+        """Get the details of a P1 installation, such as the phase information of the connection."""
+        return await self._async_get(f"contracts/{contract_uuid}/p1-installation")
+
     async def async_get_consumer_prices(self, chart_name: str, contract_uuid: str) -> dict | None:
         # The URL is the same for every contract, so keep a separate ETag per contract.
         # A shared ETag makes the second contract get a 304 for data it never received.

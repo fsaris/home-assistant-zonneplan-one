@@ -34,6 +34,7 @@ from .const import (
     P1_ELECTRICITY,
     P1_GAS,
     P1_INSTALL,
+    P1_INSTALLATION_DETAILS,
     PV_INSTALL,
 )
 from .coordinators.account_data_coordinator import (
@@ -58,6 +59,7 @@ from .coordinators.energy_supply_costs_data_coordinator import (
 )
 from .coordinators.gas_data_coordinator import GasDataUpdateCoordinator
 from .coordinators.gas_prices_data_coordinator import GasPricesDataUpdateCoordinator
+from .coordinators.p1_installation_data_coordinator import P1InstallationDataUpdateCoordinator
 from .coordinators.pv_data_coordinator import PvDataUpdateCoordinator
 from .coordinators.summary_data_coordinator import SummaryDataUpdateCoordinator
 from .services import async_setup_fetch_statistics_service
@@ -200,6 +202,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZonneplanConfigEntry) ->
                     connection["uuid"],
                     P1_ELECTRICITY,
                     ElectricityDataUpdateCoordinator(
+                        hass,
+                        zonneplan_api,
+                        address_group["uuid"],
+                        connection["uuid"],
+                        contracts[P1_INSTALL],
+                    ),
+                )
+                account_coordinator.add_coordinator(
+                    connection["uuid"],
+                    P1_INSTALLATION_DETAILS,
+                    P1InstallationDataUpdateCoordinator(
                         hass,
                         zonneplan_api,
                         address_group["uuid"],
