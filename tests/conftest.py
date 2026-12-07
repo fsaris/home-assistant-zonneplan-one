@@ -1,5 +1,6 @@
 """Fixtures for the Zonneplan tests."""
 
+import logging
 from collections.abc import Generator
 from datetime import UTC, datetime
 from typing import Any
@@ -21,6 +22,11 @@ from .common import connections_from_fixture, mock_api
 # contract end dates relative to now, so the clock has to match the captured data.
 NOW = datetime(2025, 12, 22, 18, 0, tzinfo=UTC)
 DEFAULT_FIXTURE = "connections_battery_charge_point_control.json"
+
+# The pytest-homeassistant-custom-component plugin logs every SQL statement. The recorder thread logs
+# outside pytest's per-test capture, so with xdist that output floods the CI log.
+logging.getLogger("sqlalchemy.engine").setLevel(logging.WARNING)
+logging.getLogger("homeassistant.components.recorder").setLevel(logging.INFO)
 
 
 @pytest.fixture(autouse=True)
