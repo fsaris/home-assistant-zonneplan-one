@@ -1618,7 +1618,6 @@ BINARY_SENSORS_TYPES: dict[str, dict[str, ZonneplanBinarySensorEntityDescription
             name="Tomorrow's electricity prices available",
             translation_key="tomorrow_prices_available",
             icon="mdi:calendar-clock",
-            entity_registry_enabled_default=True,
         ),
     },
     BATTERY: {
