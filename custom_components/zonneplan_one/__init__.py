@@ -26,6 +26,7 @@ from .const import (
     CHARGE_POINT,
     DOMAIN,
     ELECTRICITY,
+    ELECTRICITY_COST_ESTIMATE,
     ELECTRICITY_HOME_CONSUMPTION,
     ELECTRICITY_PRICES,
     ENERGY_SUPPLY_COSTS,
@@ -48,6 +49,7 @@ from .coordinators.battery_control_data_coordinator import (
 )
 from .coordinators.battery_data_coordinator import BatteryDataUpdateCoordinator
 from .coordinators.charge_point_data_coordinator import ChargePointDataUpdateCoordinator
+from .coordinators.cost_estimate_data_coordinator import CostEstimateDataUpdateCoordinator
 from .coordinators.electricity_data_coordinator import ElectricityDataUpdateCoordinator
 from .coordinators.electricity_home_consumption_data_coordinator import (
     ElectricityHomeConsumptionDataUpdateCoordinator,
@@ -144,6 +146,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZonneplanConfigEntry) ->
                     connection["uuid"],
                     ELECTRICITY,
                     SummaryDataUpdateCoordinator(
+                        hass,
+                        zonneplan_api,
+                        address_group["uuid"],
+                        connection["uuid"],
+                        contracts[ELECTRICITY][0],
+                    ),
+                )
+                account_coordinator.add_coordinator(
+                    connection["uuid"],
+                    ELECTRICITY_COST_ESTIMATE,
+                    CostEstimateDataUpdateCoordinator(
                         hass,
                         zonneplan_api,
                         address_group["uuid"],
