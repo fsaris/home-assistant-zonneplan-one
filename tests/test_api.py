@@ -77,12 +77,12 @@ async def test_ignore_etag_skips_the_header() -> None:
     assert "If-None-Match" not in request.call_args.kwargs["headers"]
 
 
-async def test_consumer_prices_keep_an_etag_per_contract() -> None:
-    """A shared ETag would give the second contract a 304 for data it never received."""
+async def test_consumer_prices_keep_an_etag_per_connection() -> None:
+    """A shared ETag would give the second connection a 304 for data it never received."""
     api, request = _api(FakeResponse(body={"data": {}}, headers={"ETag": "first"}), FakeResponse(body={"data": {}}))
 
-    await api.async_get_consumer_prices("gas-daily", "contract-1")
-    await api.async_get_consumer_prices("gas-daily", "contract-2")
+    await api.async_get_consumer_prices("connection-1", "gas-daily")
+    await api.async_get_consumer_prices("connection-2", "gas-daily")
 
     assert "If-None-Match" not in request.call_args.kwargs["headers"]
 
@@ -193,7 +193,7 @@ async def test_set_locale_puts_the_locale() -> None:
         pytest.param(
             lambda api: api.async_get_battery_home_optimization("c"), "api/contracts/c/home-battery/control-mode/home_optimization", id="optimization"
         ),
-        pytest.param(lambda api: api.async_get_consumer_prices("gas-daily", "c"), "api/consumer-prices/charts/gas-daily", id="prices"),
+        pytest.param(lambda api: api.async_get_consumer_prices("c", "gas-daily"), "api/connections/c/consumer-prices/charts/gas-daily", id="prices"),
     ],
 )
 async def test_get_endpoints_use_the_expected_url(call: Any, path: str) -> None:

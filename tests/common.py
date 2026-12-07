@@ -123,6 +123,10 @@ def energy_supply_costs(name: str = "energy_supply_costs_day.json", *, delivery:
 def mock_connection(aioclient_mock: AiohttpClientMocker, connection_uuid: str, connection: dict[str, Any], now: datetime) -> None:
     """Register every endpoint the coordinators of one connection call."""
     base = f"{API}/connections/{connection_uuid}"
+    charts = f"{API}/api/connections/{connection_uuid}/consumer-prices/charts"
+    aioclient_mock.get(f"{charts}/electricity-hourly", json={"data": price_chart("prices_electricity_hourly.json", now)})
+    aioclient_mock.get(f"{charts}/electricity-quarter-hourly", json={"data": price_chart("prices_electricity_quarter_hourly.json", now)})
+    aioclient_mock.get(f"{charts}/gas-daily", json={"data": price_chart("prices_gas_daily.json", now)})
     aioclient_mock.get(f"{base}/summary", json={"data": connection.get("summary_data") or {}})
     aioclient_mock.get(f"{base}/electricity-delivered", json={"data": connection.get("electricity_data") or {}})
     aioclient_mock.get(f"{base}/gas", json={"data": connection.get("gas_data") or {}})
@@ -149,14 +153,10 @@ def mock_connection(aioclient_mock: AiohttpClientMocker, connection_uuid: str, c
 
 
 def mock_api(aioclient_mock: AiohttpClientMocker, connections: dict[str, dict[str, Any]], now: datetime, accounts: dict[str, Any] | None = None) -> None:
-    """Register the account, price and per-connection endpoints."""
-    charts = f"{API}/api/consumer-prices/charts"
+    """Register the account and per-connection endpoints."""
     aioclient_mock.put(f"{API}/user-accounts/locale", status=204)
     aioclient_mock.post(re.compile(rf"{API}/connections/.*/actions/"), status=204)
     aioclient_mock.get(f"{API}/user-accounts/me", json={"data": accounts or accounts_from_connections(connections)})
-    aioclient_mock.get(f"{charts}/electricity-hourly", json={"data": price_chart("prices_electricity_hourly.json", now)})
-    aioclient_mock.get(f"{charts}/electricity-quarter-hourly", json={"data": price_chart("prices_electricity_quarter_hourly.json", now)})
-    aioclient_mock.get(f"{charts}/gas-daily", json={"data": price_chart("prices_gas_daily.json", now)})
     aioclient_mock.get(ENERGY_SUPPLY_COSTS_URL, json={"data": energy_supply_costs()})
 
     for connection_uuid, connection in connections.items():
