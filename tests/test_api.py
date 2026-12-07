@@ -7,7 +7,9 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from aiohttp import ClientResponseError
+import yarl
+from aiohttp import ClientResponseError, RequestInfo
+from multidict import CIMultiDict, CIMultiDictProxy
 
 from custom_components.zonneplan_one.api import (
     AsyncConfigEntryAuth,
@@ -75,12 +77,12 @@ async def test_ignore_etag_skips_the_header() -> None:
     assert "If-None-Match" not in request.call_args.kwargs["headers"]
 
 
-async def test_consumer_prices_keep_an_etag_per_contract() -> None:
-    """A shared ETag would give the second contract a 304 for data it never received."""
+async def test_consumer_prices_keep_an_etag_per_connection() -> None:
+    """A shared ETag would give the second connection a 304 for data it never received."""
     api, request = _api(FakeResponse(body={"data": {}}, headers={"ETag": "first"}), FakeResponse(body={"data": {}}))
 
-    await api.async_get_consumer_prices("gas-daily", "contract-1")
-    await api.async_get_consumer_prices("gas-daily", "contract-2")
+    await api.async_get_consumer_prices("connection-1", "gas-daily")
+    await api.async_get_consumer_prices("connection-2", "gas-daily")
 
     assert "If-None-Match" not in request.call_args.kwargs["headers"]
 
@@ -191,7 +193,7 @@ async def test_set_locale_puts_the_locale() -> None:
         pytest.param(
             lambda api: api.async_get_battery_home_optimization("c"), "api/contracts/c/home-battery/control-mode/home_optimization", id="optimization"
         ),
-        pytest.param(lambda api: api.async_get_consumer_prices("gas-daily", "c"), "api/consumer-prices/charts/gas-daily", id="prices"),
+        pytest.param(lambda api: api.async_get_consumer_prices("c", "gas-daily"), "api/connections/c/consumer-prices/charts/gas-daily", id="prices"),
     ],
 )
 async def test_get_endpoints_use_the_expected_url(call: Any, path: str) -> None:
@@ -250,3 +252,40 @@ async def test_oauth_implementation_refresh_without_token_raises() -> None:
 
     with pytest.raises(ZonneplanApiError):
         await implementation._async_refresh_token({"refresh_token": "refresh"})
+
+
+ADDRESS_ID = "1234AB5"
+SHOWN_COSTS_PATH = "api/organizations/**REDACTED**/addresses/**REDACTED**/energy-supply/costs?start_date=2025-12-22&end_date=2025-12-22"
+
+
+def _costs_response(status: int = 200, headers: dict[str, str] | None = None) -> FakeResponse:
+    response = FakeResponse(status=status, body={"data": {}}, headers=headers)
+    url = yarl.URL(f"{URL}api/organizations/org/addresses/{ADDRESS_ID}/energy-supply/costs?start_date=2025-12-22&end_date=2025-12-22")
+    response.request_info = RequestInfo(url, "GET", CIMultiDictProxy(CIMultiDict()), url)
+    return response
+
+
+async def _get_costs(api: AsyncConfigEntryAuth) -> dict | None:
+    return await api.async_get_energy_supply_costs("org", ADDRESS_ID, date(2025, 12, 22), date(2025, 12, 22))
+
+
+async def test_energy_supply_costs_keep_the_address_out_of_logs_and_diagnostics(caplog: pytest.LogCaptureFixture) -> None:
+    api, request = _api(_costs_response(headers={"x-ratelimit-remaining": "10"}))
+    caplog.set_level("DEBUG")
+
+    await _get_costs(api)
+
+    assert ADDRESS_ID in request.call_args.args[1]
+    assert list(api.diagnostics) == [SHOWN_COSTS_PATH]
+    leaked = ADDRESS_ID in caplog.text
+    assert not leaked
+
+
+@pytest.mark.parametrize("status", [429, 500])
+async def test_energy_supply_costs_errors_keep_the_address_out_of_their_message(status: int) -> None:
+    api, _ = _api(_costs_response(status=status))
+
+    with pytest.raises(ClientResponseError) as err:
+        await _get_costs(api)
+
+    assert str(err.value).endswith(f"url='{URL}{SHOWN_COSTS_PATH}'")

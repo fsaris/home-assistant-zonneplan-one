@@ -8,6 +8,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
@@ -17,12 +18,15 @@ from .const import (
     BATTERY,
     BINARY_SENSORS_TYPES,
     CHARGE_POINT,
+    DOMAIN,
+    ELECTRICITY_PRICES,
     PV_INSTALL,
     ZonneplanBinarySensorEntityDescription,
 )
 from .coordinators.account_data_coordinator import ZonneplanConfigEntry
 from .coordinators.battery_data_coordinator import BatteryDataUpdateCoordinator
 from .coordinators.charge_point_data_coordinator import ChargePointDataUpdateCoordinator
+from .coordinators.electricity_prices_data_coordinator import ElectricityPricesDataUpdateCoordinator
 from .coordinators.pv_data_coordinator import PvDataUpdateCoordinator
 from .coordinators.zonneplan_data_update_coordinator import (
     ZonneplanDataUpdateCoordinator,
@@ -42,6 +46,18 @@ async def async_setup_entry(
     entities = []
     for uuid, connection in entry.runtime_data.coordinators.items():
         _LOGGER.debug("Setup binary sensors for connection %s", uuid)
+
+        if connection.electricity_prices:
+            entities.extend(
+                ZonneplanElectricityPricesBinarySensor(
+                    uuid,
+                    sensor_key,
+                    connection.electricity_prices,
+                    -1,
+                    BINARY_SENSORS_TYPES[ELECTRICITY_PRICES][sensor_key],
+                )
+                for sensor_key in BINARY_SENSORS_TYPES[ELECTRICITY_PRICES]
+            )
 
         if connection.pv_installation:
             for install_index in range(len(connection.pv_installation.contracts)):
@@ -161,3 +177,31 @@ class ZonneplanChargePointBinarySensor(ChargePointEntity, ZonneplanBinarySensor)
 
 class ZonneplanBatteryBinarySensor(BatteryEntity, ZonneplanBinarySensor):
     coordinator: BatteryDataUpdateCoordinator
+
+
+class ZonneplanElectricityPricesBinarySensor(ZonneplanBinarySensor):
+    """Binary sensor on the same device as the electricity price sensors."""
+
+    coordinator: ElectricityPricesDataUpdateCoordinator
+
+    def __init__(
+        self,
+        connection_uuid: str,
+        sensor_key: str,
+        coordinator: ElectricityPricesDataUpdateCoordinator,
+        install_index: int,
+        description: ZonneplanBinarySensorEntityDescription,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(connection_uuid, sensor_key, coordinator, install_index, description)
+
+        self.entity_id = f"binary_sensor.zonneplan_{sensor_key}"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return the device information."""
+        return {
+            "identifiers": {(DOMAIN, self.coordinator.contract["uuid"])},
+            "manufacturer": "Zonneplan",
+            "name": self.coordinator.contract["label"],
+        }

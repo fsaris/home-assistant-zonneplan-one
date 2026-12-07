@@ -15,7 +15,7 @@ from custom_components.zonneplan_one.const import GAS_NEXT_PRICE_HOUR, _estimate
 from custom_components.zonneplan_one.coordinators.account_data_coordinator import ConnectionCoordinators
 from custom_components.zonneplan_one.coordinators.battery_charts_data_coordinator import _parse_day_chart, _parse_month_chart
 
-from .common import API, BATTERY_UUID, CHARGE_POINT_UUID, CONNECTION_UUID, entity_id_for, load_fixture, mock_api, refresh_coordinators
+from .common import API, BATTERY_UUID, CHARGE_POINT_UUID, CONNECTION_UUID, ENERGY_SUPPLY_COSTS_URL, entity_id_for, load_fixture, mock_api, refresh_coordinators
 from .conftest import NOW
 
 GAS_UUID = "gas-contract"
@@ -23,9 +23,9 @@ PV_UUID = "pv-contract"
 CONNECTION_API = f"{API}/connections/{CONNECTION_UUID}"
 ENDPOINTS = {
     "electricity": f"{CONNECTION_API}/summary$",
-    "electricity_prices": f"{API}/api/consumer-prices/charts/electricity",
+    "electricity_prices": f"{API}/api/connections/{CONNECTION_UUID}/consumer-prices/charts/electricity",
     "electricity_cost_estimate": f"{CONNECTION_API}/profile-fractions$",
-    "gas_prices": f"{API}/api/consumer-prices/charts/gas-daily",
+    "gas_prices": f"{API}/api/connections/{CONNECTION_UUID}/consumer-prices/charts/gas-daily",
     "p1_electricity": f"{CONNECTION_API}/electricity-delivered$",
     "p1_gas": f"{CONNECTION_API}/gas$",
     "pv_installation": f"{CONNECTION_API}/pv-installation$",
@@ -34,6 +34,7 @@ ENDPOINTS = {
     "home_battery_installation": f"{CONNECTION_API}/home-battery-installation/{BATTERY_UUID}$",
     "battery_control": f"{API}/api/contracts/{BATTERY_UUID}/home-battery/control-mode",
     "battery_charts": f"{API}/contracts/{BATTERY_UUID}/home_battery_installation/charts/",
+    "energy_supply_costs": ENERGY_SUPPLY_COSTS_URL.pattern,
 }
 
 

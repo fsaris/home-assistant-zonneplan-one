@@ -5,8 +5,9 @@ from datetime import date
 from http import HTTPStatus
 from typing import Any
 
-from aiohttp import ClientResponseError, ClientSession, client
+from aiohttp import ClientResponseError, ClientSession, RequestInfo, client
 from homeassistant.helpers import config_entry_oauth2_flow
+from yarl import URL
 
 from .const import DOMAIN
 from .zonneplan_api.api import ZonneplanApi
@@ -36,6 +37,13 @@ def _parse_retry_after(value: str | None) -> int | None:
         return int(value)
     except ValueError:
         return None
+
+
+def _shown_request_info(request_info: RequestInfo, path: str, shown_path: str) -> RequestInfo:
+    if shown_path == path:
+        return request_info
+    url = URL("https://app-api.zonneplan.nl/" + shown_path)
+    return request_info._replace(url=url, real_url=url)
 
 
 class AsyncConfigEntryAuth(ZonneplanApi):
@@ -70,6 +78,24 @@ class AsyncConfigEntryAuth(ZonneplanApi):
     async def async_get(self, connection_uuid: str, path: str, *, ignore_etag: bool = False) -> dict | None:
         return await self._async_get("connections/" + connection_uuid + path, ignore_etag=ignore_etag)
 
+    async def async_get_energy_supply_costs(
+        self,
+        organization_uuid: str,
+        address_id: str,
+        start_date: date,
+        end_date: date,
+        *,
+        ignore_etag: bool = False,
+    ) -> dict | None:
+        """Get energy supply costs for the given address and date range."""
+        query = f"energy-supply/costs?start_date={start_date.isoformat()}&end_date={end_date.isoformat()}"
+        return await self._async_get(
+            f"api/organizations/{organization_uuid}/addresses/{address_id}/{query}",
+            ignore_etag=ignore_etag,
+            # The address id holds the postcode and house number.
+            shown_path=f"api/organizations/**REDACTED**/addresses/**REDACTED**/{query}",
+        )
+
     async def async_get_battery_chart(self, contract_uuid: str, chart: str, chart_date: date) -> dict | None:
         """Get battery chart data for the given contract and date."""
         chart_date_str = chart_date.isoformat()
@@ -95,20 +121,20 @@ class AsyncConfigEntryAuth(ZonneplanApi):
             params,
         )
 
-    async def async_get_consumer_prices(self, chart_name: str, contract_uuid: str) -> dict | None:
-        # The URL is the same for every contract, so keep a separate ETag per contract.
-        # A shared ETag makes the second contract get a 304 for data it never received.
-        return await self._async_get(f"api/consumer-prices/charts/{chart_name}", etag_key=contract_uuid)
+    async def async_get_consumer_prices(self, connection_uuid: str, chart_name: str) -> dict | None:
+        """Get a price chart of one connection, the way the Zonneplan app does."""
+        return await self._async_get(f"api/connections/{connection_uuid}/consumer-prices/charts/{chart_name}")
 
-    async def _async_get(self, path: str, *, ignore_etag: bool = False, etag_key: str | None = None) -> dict | None:
-        _LOGGER.info("fetch: %s", path)
+    async def _async_get(self, path: str, *, ignore_etag: bool = False, shown_path: str | None = None) -> dict | None:
+        """GET a path. `shown_path` replaces the path in logs, diagnostics and errors, for paths with personal data."""
+        shown_path = shown_path or path
+        _LOGGER.info("fetch: %s", shown_path)
 
         headers = dict(self._request_headers)
         url = "https://app-api.zonneplan.nl/" + path
-        etag_cache_key = url if etag_key is None else f"{url}#{etag_key}"
 
-        if not ignore_etag and self._etags.get(etag_cache_key):
-            headers["If-None-Match"] = self._etags[etag_cache_key]
+        if not ignore_etag and self._etags.get(url):
+            headers["If-None-Match"] = self._etags[url]
 
         _LOGGER.debug("ZonneplanAPI request header: %s", headers)
         response = await self._oauth_session.async_request(
@@ -121,7 +147,7 @@ class AsyncConfigEntryAuth(ZonneplanApi):
 
         ratelimit_remaining = response.headers.get("x-ratelimit-remaining")
         if ratelimit_remaining is not None:
-            _LOGGER.info("ZonneplanAPI response status: %s (ratelimit-remaining=%s) for %s", response.status, ratelimit_remaining, path)
+            _LOGGER.info("ZonneplanAPI response status: %s (ratelimit-remaining=%s) for %s", response.status, ratelimit_remaining, shown_path)
 
             if int(ratelimit_remaining) == 0:
                 _LOGGER.warning(
@@ -130,14 +156,14 @@ class AsyncConfigEntryAuth(ZonneplanApi):
                 )
 
         else:
-            _LOGGER.info("ZonneplanAPI response status: %s for %s", response.status, path)
+            _LOGGER.info("ZonneplanAPI response status: %s for %s", response.status, shown_path)
 
         if response.status == HTTPStatus.NOT_MODIFIED:
             return None
 
         if response.status == HTTPStatus.TOO_MANY_REQUESTS:
             raise ZonneplanRateLimitError(
-                request_info=response.request_info,
+                request_info=_shown_request_info(response.request_info, path, shown_path),
                 history=response.history,
                 status=response.status,
                 message="Rate limit exceeded",
@@ -145,15 +171,20 @@ class AsyncConfigEntryAuth(ZonneplanApi):
                 retry_after=_parse_retry_after(response.headers.get("Retry-After")),
             )
 
-        response.raise_for_status()
+        try:
+            response.raise_for_status()
+        except ClientResponseError as err:
+            # The message of the error, which ends up in the log, holds the url.
+            err.request_info = _shown_request_info(err.request_info, path, shown_path)
+            raise
 
         response_json = await response.json()
 
         _LOGGER.debug("ZonneplanAPI response body: %s", response_json)
 
-        self.diagnostics[path] = response_json
+        self.diagnostics[shown_path] = response_json
 
-        self._etags[etag_cache_key] = response.headers.get("ETag")
+        self._etags[url] = response.headers.get("ETag")
 
         return response_json["data"]
 
