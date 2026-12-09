@@ -300,6 +300,13 @@
       "battery_cycles": {
         "name": "Battery cycles"
       },
+      "powerplay_scenario": {
+        "name": "Powerplay scenario",
+        "state": {
+          "home_optimization": "Home optimization",
+          "grid_optimization": "Grid optimization"
+        }
+      },
       "charge_point_state": {
         "name": "Charge point state"
       },

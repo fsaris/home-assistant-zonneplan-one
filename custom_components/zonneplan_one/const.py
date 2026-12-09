@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import homeassistant.util.dt as dt_util
 from homeassistant.components.binary_sensor import (
@@ -65,6 +66,33 @@ ZONNEPLAN_RETURN_MARKUP_EUR = 0.02
 RETURN_BONUS_FACTOR = 1.1
 
 
+def current_powerplay_scenario(powerplay: Any) -> str | None:
+    """
+    Return the scenario of the latest Powerplay period that has started, in snake case.
+
+    The API returns the periods of roughly the last 12 hours and the last one can end a few
+    minutes before now, so the latest started period is taken as the current one.
+    """
+    if not isinstance(powerplay, list):
+        return None
+
+    now = dt_util.utcnow()
+    current: tuple[datetime, str] | None = None
+    for period in powerplay:
+        if not isinstance(period, dict) or not period.get("scenario") or not period.get("starts_at"):
+            continue
+        starts_at = dt_util.parse_datetime(period["starts_at"])
+        if starts_at is None or starts_at > now:
+            continue
+        if current is None or starts_at > current[0]:
+            current = (starts_at, period["scenario"])
+
+    if current is None:
+        return None
+
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", current[1]).lower()
+
+
 @dataclass
 class Attribute:
     label: str
@@ -83,6 +111,7 @@ class ZonneplanSensorEntityDescription(SensorEntityDescription):
     last_reset_key: str | None = None
     has_entity_name: bool = True
     key_lambda: Callable[[], str] | None = None
+    value_fn: Callable[[Any], Any] | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -1252,6 +1281,19 @@ SENSOR_TYPES: dict[
             icon="mdi:battery-sync",
             entity_registry_enabled_default=True,
             state_class=SensorStateClass.TOTAL,
+        ),
+        "powerplay_scenario": ZonneplanSensorEntityDescription(
+            key="powerplay",
+            name="Powerplay scenario",
+            translation_key="powerplay_scenario",
+            icon="mdi:swap-horizontal",
+            value_fn=current_powerplay_scenario,
+            attributes=[
+                Attribute(
+                    label="powerplay",
+                    key="powerplay",
+                ),
+            ],
         ),
         "backup_power_usable_capacity_wh": ZonneplanSensorEntityDescription(
             key="contracts.{install_index}.meta.backup_power_usable_capacity_wh",

@@ -483,6 +483,9 @@ class ZonneplanSensor(CoordinatorEntity, RestoreSensor, ABC):
         _LOGGER.debug("Key %s: %s", self.unique_id, key)
         raw_value = value = self.coordinator.get_data_value(key)
 
+        if self.entity_description.value_fn:
+            value = self.entity_description.value_fn(value)
+
         if value is None and self.entity_description.none_value_behaviour == NONE_IS_ZERO:
             value = 0
 
@@ -638,3 +641,4 @@ class ZonneplanBatterySensor(BatteryEntity, ZonneplanSensor):
     coordinator: (
         BatteryDataUpdateCoordinator | BatteryAssetCostsDataUpdateCoordinator | BatteryChartsDataUpdateCoordinator | BatteryControlDataUpdateCoordinator
     )
+    _unrecorded_attributes = frozenset({"powerplay"})

@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
+from custom_components.zonneplan_one.const import current_powerplay_scenario
 from custom_components.zonneplan_one.coordinators.electricity_prices_data_coordinator import (
     enrich_quarter_hourly_market_prices,
     get_price_series_from_chart_data,
@@ -44,6 +45,40 @@ def _state(hass: HomeAssistant, unique_id: str) -> Any:
 )
 async def test_sensor_values(hass: HomeAssistant, unique_id: str, expected: str) -> None:
     assert _state(hass, unique_id).state == expected
+
+
+async def test_powerplay_scenario_is_the_latest_started_period(hass: HomeAssistant) -> None:
+    # The last period of the fixture ends at 17:45:02, a few minutes before the frozen 18:00.
+    state = _state(hass, f"{BATTERY}_powerplay_scenario")
+    powerplay = load_fixture("connections_battery_charge_point_control.json")[CONNECTION]["battery_data"]["powerplay"]
+
+    assert state.state == "grid_optimization"
+    assert state.attributes["powerplay"] == powerplay
+
+
+@pytest.mark.parametrize(
+    ("powerplay", "expected"),
+    [
+        pytest.param(None, None, id="no_powerplay"),
+        pytest.param([], None, id="empty"),
+        pytest.param(
+            [
+                {"scenario": "GridOptimization", "starts_at": "2025-12-22T16:00:00.000000Z", "ends_at": "2025-12-22T17:45:00.000000Z"},
+                {"scenario": "HomeOptimization", "starts_at": "2025-12-22T17:45:00.000000Z", "ends_at": "2025-12-22T18:15:00.000000Z"},
+                {"scenario": "GridOptimization", "starts_at": "2025-12-22T18:15:00.000000Z", "ends_at": "2025-12-22T18:30:00.000000Z"},
+            ],
+            "home_optimization",
+            id="period_containing_now",
+        ),
+        pytest.param(
+            [{"scenario": "GridOptimization", "starts_at": "2025-12-22T18:15:00.000000Z", "ends_at": "2025-12-22T18:30:00.000000Z"}],
+            None,
+            id="only_future_periods",
+        ),
+    ],
+)
+async def test_current_powerplay_scenario(powerplay: Any, expected: str | None) -> None:
+    assert current_powerplay_scenario(powerplay) == expected
 
 
 def _captured_price(name: str, start: str) -> int:
