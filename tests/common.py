@@ -104,6 +104,31 @@ def battery_chart(measured_at: datetime) -> list[dict[str, Any]]:
     ]
 
 
+def battery_asset_costs_cumulative(total: int = -31927127999, average: int = -35792744) -> dict[str, Any]:
+    """
+    Build an `asset-costs-cumulative` response. The shape is the one of a real response, the values are made up.
+
+    Amounts are costs in the API's raw units: earnings are negative. `average` is `total` divided by the days since
+    the first measurement, the way the API calculates it.
+    """
+    return {
+        "chart": {
+            "granularity": "months",
+            "range": {"start_date": "2024-07-01T00:00:00+02:00", "end_date": "2026-12-09T23:59:59+01:00"},
+            "series": {
+                "costs": {
+                    "data": [{"date": "2026-12-01T00:00:00+01:00", "asset_costs": {"amount": total}}],
+                    "aggregate": {
+                        "sum_asset_costs": {"amount": total},
+                        "average_asset_costs": {"amount": average},
+                        "sum_flex_costs": {"amount": total},
+                    },
+                }
+            },
+        }
+    }
+
+
 def energy_supply_costs(name: str = "energy_supply_costs_day.json", *, delivery: int | None = None, production: int | None = None) -> dict[str, Any]:
     """
     Return a captured `energy-supply/costs` response, optionally with other incl. tax electricity amounts.
@@ -151,6 +176,7 @@ def mock_connection(aioclient_mock: AiohttpClientMocker, connection_uuid: str, c
         optimization = connection.get("battery_home_optimization") or load_fixture("battery_home_optimization.json")["data"]
         aioclient_mock.get(f"{API}/api/contracts/{uuid}/home-battery/control-mode", json={"data": control_mode})
         aioclient_mock.get(f"{API}/api/contracts/{uuid}/home-battery/control-mode/home_optimization", json={"data": optimization})
+        aioclient_mock.get(f"{API}/api/contracts/{uuid}/home-battery/charts/asset-costs-cumulative", json={"data": battery_asset_costs_cumulative()})
         aioclient_mock.get(re.compile(rf"{API}/contracts/{uuid}/home_battery_installation/charts/"), json={"data": battery_chart(now)})
 
 

@@ -1198,11 +1198,13 @@ SENSOR_TYPES: dict[
             name="Host device model name",
             translation_key="host_device_model_name",
         ),
+        # The API stopped sending meta.total_earned and meta.average_day (#422). The cumulative asset costs
+        # hold the same values, as costs: earnings are negative, hence the negative value_factor.
         "total_earned": ZonneplanSensorEntityDescription(
-            key="contracts.{install_index}.meta.total_earned",
+            key="asset_costs_cumulative.chart.series.costs.aggregate.sum_asset_costs.amount",
             name="Total",
             translation_key="total_earned",
-            value_factor=0.0000001,
+            value_factor=-0.0000001,
             device_class=SensorDeviceClass.MONETARY,
             native_unit_of_measurement="EUR",
             state_class=SensorStateClass.TOTAL,
@@ -1220,10 +1222,10 @@ SENSOR_TYPES: dict[
             entity_registry_enabled_default=True,
         ),
         "average_day": ZonneplanSensorEntityDescription(
-            key="contracts.{install_index}.meta.average_day",
+            key="asset_costs_cumulative.chart.series.costs.aggregate.average_asset_costs.amount",
             name="Average day",
             translation_key="average_day",
-            value_factor=0.0000001,
+            value_factor=-0.0000001,
             device_class=SensorDeviceClass.MONETARY,
             native_unit_of_measurement="EUR",
             state_class=SensorStateClass.TOTAL,

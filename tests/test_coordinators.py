@@ -15,7 +15,18 @@ from custom_components.zonneplan_one.const import GAS_NEXT_PRICE_HOUR, _estimate
 from custom_components.zonneplan_one.coordinators.account_data_coordinator import ConnectionCoordinators
 from custom_components.zonneplan_one.coordinators.battery_charts_data_coordinator import _parse_day_chart, _parse_month_chart
 
-from .common import API, BATTERY_UUID, CHARGE_POINT_UUID, CONNECTION_UUID, ENERGY_SUPPLY_COSTS_URL, entity_id_for, load_fixture, mock_api, refresh_coordinators
+from .common import (
+    API,
+    BATTERY_UUID,
+    CHARGE_POINT_UUID,
+    CONNECTION_UUID,
+    ENERGY_SUPPLY_COSTS_URL,
+    battery_asset_costs_cumulative,
+    entity_id_for,
+    load_fixture,
+    mock_api,
+    refresh_coordinators,
+)
 from .conftest import NOW
 
 GAS_UUID = "gas-contract"
@@ -291,3 +302,50 @@ def test_cost_estimate_month_follows_the_api_time_zone(freezer: Any, now: str, t
 
     assert _estimated_costs_month_key(0) == f"estimated_costs_per_month.month_{this_month}"
     assert _estimated_costs_month_key(1) == f"estimated_costs_per_month.month_{next_month}"
+
+
+ASSET_COSTS_CUMULATIVE = f"{API}/api/contracts/{BATTERY_UUID}/home-battery/charts/asset-costs-cumulative"
+
+
+def _total_earned(coordinators: ConnectionCoordinators) -> int:
+    return coordinators.home_battery_installation.get_data_value("asset_costs_cumulative.chart.series.costs.aggregate.sum_asset_costs.amount")
+
+
+async def test_battery_keeps_its_earnings_when_the_asset_costs_fail(
+    aioclient_mock: AiohttpClientMocker,
+    coordinators: ConnectionCoordinators,
+    connections: dict[str, Any],
+    freezer: Any,
+) -> None:
+    coordinator = coordinators.home_battery_installation
+    before = _total_earned(coordinators)
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(ASSET_COSTS_CUMULATIVE, status=500)
+    mock_api(aioclient_mock, connections, NOW)
+    freezer.move_to(NOW + timedelta(minutes=15))
+
+    await coordinator.async_refresh()
+
+    assert coordinator.last_update_success
+    assert before is not None
+    assert _total_earned(coordinators) == before
+
+
+async def test_battery_fetches_the_asset_costs_at_most_every_15_minutes(
+    aioclient_mock: AiohttpClientMocker,
+    coordinators: ConnectionCoordinators,
+    connections: dict[str, Any],
+    freezer: Any,
+) -> None:
+    coordinator = coordinators.home_battery_installation
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(ASSET_COSTS_CUMULATIVE, json={"data": battery_asset_costs_cumulative(total=-1)})
+    mock_api(aioclient_mock, connections, NOW)
+
+    freezer.move_to(NOW + timedelta(minutes=14))
+    await coordinator.async_refresh()
+    assert _total_earned(coordinators) != -1
+
+    freezer.move_to(NOW + timedelta(minutes=15))
+    await coordinator.async_refresh()
+    assert _total_earned(coordinators) == -1
