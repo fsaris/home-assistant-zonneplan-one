@@ -38,7 +38,6 @@ def _state(hass: HomeAssistant, unique_id: str) -> Any:
         pytest.param(f"{BATTERY}_state_of_charge", "7.0", id="value_factor"),
         pytest.param(f"{BATTERY}_battery_state", "Operative", id="battery_text"),
         pytest.param(f"{CHARGE_POINT}_state", "Standby", id="charge_point"),
-        # From asset-costs-cumulative, which reports costs: earnings are negative there (#422).
         pytest.param(f"{BATTERY}_total_earned", "3192.7127999", id="battery_total_earned"),
         pytest.param(f"{BATTERY}_average_day", "3.5792744", id="battery_average_day"),
     ],
