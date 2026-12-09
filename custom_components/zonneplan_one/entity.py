@@ -5,6 +5,9 @@ from typing import Protocol
 from homeassistant.helpers.device_registry import DeviceInfo
 
 from .const import DOMAIN
+from .coordinators.battery_asset_costs_data_coordinator import (
+    BatteryAssetCostsDataUpdateCoordinator,
+)
 from .coordinators.battery_charts_data_coordinator import (
     BatteryChartsDataUpdateCoordinator,
 )
@@ -27,7 +30,9 @@ def base_device_info(identifier: str) -> DeviceInfo:
 
 
 class HasBatteryDataCoordinator(Protocol):
-    coordinator: BatteryDataUpdateCoordinator | BatteryChartsDataUpdateCoordinator | BatteryControlDataUpdateCoordinator
+    coordinator: (
+        BatteryDataUpdateCoordinator | BatteryAssetCostsDataUpdateCoordinator | BatteryChartsDataUpdateCoordinator | BatteryControlDataUpdateCoordinator
+    )
     _connection_uuid: str
 
     @property

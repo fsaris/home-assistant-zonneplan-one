@@ -33,6 +33,7 @@ ENDPOINTS = {
     "charge_point_installation": f"{CONNECTION_API}/charge-points/{CHARGE_POINT_UUID}$",
     "home_battery_installation": f"{CONNECTION_API}/home-battery-installation/{BATTERY_UUID}$",
     "battery_control": f"{API}/api/contracts/{BATTERY_UUID}/home-battery/control-mode",
+    "battery_asset_costs": f"{API}/api/contracts/{BATTERY_UUID}/home-battery/charts/asset-costs-cumulative$",
     "battery_charts": f"{API}/contracts/{BATTERY_UUID}/home_battery_installation/charts/",
     "energy_supply_costs": ENERGY_SUPPLY_COSTS_URL.pattern,
 }

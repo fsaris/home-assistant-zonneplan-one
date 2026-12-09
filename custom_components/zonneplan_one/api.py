@@ -109,6 +109,10 @@ class AsyncConfigEntryAuth(ZonneplanApi):
         """Get battery home optimization."""
         return await self._async_get(f"api/contracts/{contract_uuid}/home-battery/control-mode/home_optimization", ignore_etag=ignore_etag)
 
+    async def async_get_battery_asset_costs_cumulative(self, contract_uuid: str) -> dict | None:
+        """Get the battery's costs since its first measurement: earnings are negative."""
+        return await self._async_get(f"api/contracts/{contract_uuid}/home-battery/charts/asset-costs-cumulative")
+
     async def async_set_reserve_discharge(self, connection_uuid: str, contract_uuid: str, value: int) -> dict:
         """Set battery reserve discharge."""
         params = {"reserved_state_of_charge_wh": value}

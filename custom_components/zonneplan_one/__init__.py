@@ -21,6 +21,7 @@ from homeassistant.helpers import (
 from . import api, config_flow
 from .const import (
     BATTERY,
+    BATTERY_ASSET_COSTS,
     BATTERY_CHARTS,
     BATTERY_CONTROL,
     CHARGE_POINT,
@@ -40,6 +41,9 @@ from .const import (
 from .coordinators.account_data_coordinator import (
     AccountDataUpdateCoordinator,
     ZonneplanConfigEntry,
+)
+from .coordinators.battery_asset_costs_data_coordinator import (
+    BatteryAssetCostsDataUpdateCoordinator,
 )
 from .coordinators.battery_charts_data_coordinator import (
     BatteryChartsDataUpdateCoordinator,
@@ -267,6 +271,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZonneplanConfigEntry) ->
                     connection["uuid"],
                     BATTERY,
                     BatteryDataUpdateCoordinator(
+                        hass,
+                        zonneplan_api,
+                        address_group["uuid"],
+                        connection["uuid"],
+                        contracts[BATTERY][0],
+                    ),
+                )
+                account_coordinator.add_coordinator(
+                    connection["uuid"],
+                    BATTERY_ASSET_COSTS,
+                    BatteryAssetCostsDataUpdateCoordinator(
                         hass,
                         zonneplan_api,
                         address_group["uuid"],

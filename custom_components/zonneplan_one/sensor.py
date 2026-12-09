@@ -22,6 +22,7 @@ from homeassistant.helpers.update_coordinator import (
 
 from .const import (
     BATTERY,
+    BATTERY_ASSET_COSTS,
     BATTERY_CHARTS,
     BATTERY_CONTROL,
     CHARGE_POINT,
@@ -44,6 +45,9 @@ from .const import (
 from .coordinators.account_data_coordinator import (
     ConnectionCoordinators,
     ZonneplanConfigEntry,
+)
+from .coordinators.battery_asset_costs_data_coordinator import (
+    BatteryAssetCostsDataUpdateCoordinator,
 )
 from .coordinators.battery_charts_data_coordinator import (
     BatteryChartsDataUpdateCoordinator,
@@ -150,6 +154,18 @@ async def async_setup_entry(
                     SENSOR_TYPES[BATTERY_CONTROL][sensor_key],
                 )
                 for sensor_key in SENSOR_TYPES[BATTERY_CONTROL]
+            )
+
+        if connection.battery_asset_costs:
+            entities.extend(
+                ZonneplanBatterySensor(
+                    uuid,
+                    sensor_key,
+                    connection.battery_asset_costs,
+                    -1,
+                    SENSOR_TYPES[BATTERY_ASSET_COSTS][sensor_key],
+                )
+                for sensor_key in SENSOR_TYPES[BATTERY_ASSET_COSTS]
             )
 
         if connection.battery_charts:
@@ -619,4 +635,6 @@ class ZonneplanChargePointSensor(ChargePointEntity, ZonneplanSensor):
 
 
 class ZonneplanBatterySensor(BatteryEntity, ZonneplanSensor):
-    coordinator: BatteryDataUpdateCoordinator | BatteryChartsDataUpdateCoordinator | BatteryControlDataUpdateCoordinator
+    coordinator: (
+        BatteryDataUpdateCoordinator | BatteryAssetCostsDataUpdateCoordinator | BatteryChartsDataUpdateCoordinator | BatteryControlDataUpdateCoordinator
+    )

@@ -191,6 +191,11 @@ async def test_set_locale_puts_the_locale() -> None:
         ),
         pytest.param(lambda api: api.async_get_battery_control_mode("c"), "api/contracts/c/home-battery/control-mode", id="control_mode"),
         pytest.param(
+            lambda api: api.async_get_battery_asset_costs_cumulative("c"),
+            "api/contracts/c/home-battery/charts/asset-costs-cumulative",
+            id="asset_costs_cumulative",
+        ),
+        pytest.param(
             lambda api: api.async_get_battery_home_optimization("c"), "api/contracts/c/home-battery/control-mode/home_optimization", id="optimization"
         ),
         pytest.param(lambda api: api.async_get_consumer_prices("c", "gas-daily"), "api/connections/c/consumer-prices/charts/gas-daily", id="prices"),
