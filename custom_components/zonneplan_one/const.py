@@ -56,7 +56,7 @@ BATTERY_ASSET_COSTS = "battery_asset_costs"
 NONE_IS_ZERO = "none-is-zero"
 NONE_USE_PREVIOUS = "none-is-previous"
 GAS_NEXT_PRICE_HOUR = 6
-VERSION = "2026.12.0b1"
+VERSION = "2026.12.0b2"
 
 ZONNEPLAN_API_TIME_ZONE = dt_util.get_time_zone("Europe/Amsterdam")
 
