@@ -425,6 +425,13 @@
       "battery_cycles": {
         "name": "Batterijcycli"
       },
+      "powerplay_scenario": {
+        "name": "Powerplay-scenario",
+        "state": {
+          "home_optimization": "Thuisoptimalisatie",
+          "grid_optimization": "Netoptimalisatie"
+        }
+      },
       "backup_power_usable_capacity_wh": {
         "name": "Beschikbare noodreserve"
       },
