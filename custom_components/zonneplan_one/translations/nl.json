@@ -677,5 +677,25 @@
         "name": "Auto"
       }
     }
+  },
+  "services": {
+    "fetch_statistics": {
+      "name": "Geschiedenis ophalen uit de Zonneplan-API",
+      "description": "Haalt statistieken opnieuw op vanaf een opgegeven datum tot nu en herstelt ontbrekende of onjuiste historische waarden.",
+      "fields": {
+        "endpoint": {
+          "name": "Endpoint",
+          "description": "Het data-endpoint waarvoor de statistieken opnieuw worden opgehaald (electricity, gas of energy_supply_costs)."
+        },
+        "start_date": {
+          "name": "Startdatum",
+          "description": "De datum vanaf wanneer opnieuw wordt opgehaald. Toegestane formaten: YYYYMMDD of YYYY-MM-DD."
+        },
+        "connection_uuid": {
+          "name": "Aansluiting-UUID",
+          "description": "Beperk het opnieuw ophalen optioneel tot één aansluiting-UUID. Zonder deze waarde worden alle overeenkomende aansluitingen bijgewerkt (zie het laatste deel van statistics_id: `zonneplan_one:electricity_delivered_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`)."
+        }
+      }
+    }
   }
 }
