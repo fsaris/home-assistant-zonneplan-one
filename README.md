@@ -247,6 +247,8 @@ _Sensors available if you have a Zonneplan Nexus battery_
 - Home optimization enabled `on/off`
 - Self consumption enabled `on/off`
 - Control mode `home_optimization/dynamic_charging/self_consumption`
+- Powerplay scenario `home_optimization/grid_optimization` _(default disabled)_
+  - Attribute `powerplay` with the Powerplay periods of roughly the last 12 hours (`scenario`, `starts_at`, `ends_at`)
 - Select to set control mode
 - Max discharge power (Home optimization) `slider in: W`
 - Max charge power (Home optimization) `slider in: W`
