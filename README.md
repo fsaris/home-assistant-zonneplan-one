@@ -1,14 +1,13 @@
-# Zonneplan integration for Home Assistant
 <!-- ha-marketplace:exclude-start -->
+# Zonneplan integration for Home Assistant
 ![GitHub Release](https://img.shields.io/github/v/release/fsaris/home-assistant-zonneplan-one?style=for-the-badge)
 ![Active installations](https://badge.t-haber.de/badge/zonneplan_one?kill_cache=1)
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg?style=for-the-badge)](https://hacs.xyz/)
 ![stability-stable](https://img.shields.io/badge/stability-stable-green.svg?style=for-the-badge&color=green)
 ![GitHub License](https://img.shields.io/github/license/fsaris/home-assistant-zonneplan-one?style=for-the-badge)
-<!-- ha-marketplace:exclude-end -->
+
 Unofficial integration for Zonneplan. This integration uses the official Zonneplan API to pull the same data available in the Zonneplan app into your Home Assistant instance.
 
-<!-- ha-marketplace:exclude-start -->
 - [Available devices/sensors](#available-devicessensors)
 - [Installation](#installation)
 - [Setup](#setup)
