@@ -324,8 +324,14 @@ async def test_no_costs_without_an_organization(
 
 @pytest.mark.usefixtures("setup_integration")
 async def test_fetch_statistics_action_stores_the_costs(hass: HomeAssistant) -> None:
+    # The setup already stored every day since the first of the month; the action continues from the sum before its start date.
+    await async_wait_recording_done(hass)
+
     await hass.services.async_call(DOMAIN, "fetch_statistics", {"endpoint": "energy_supply_costs", "start_date": "2025-12-21"}, blocking=True)
     await hass.async_block_till_done()
 
-    assert await _stored_rows(hass, DELIVERY, YESTERDAY) == [(YESTERDAY.timestamp(), 12.7395811, 12.7395811), (TODAY.timestamp(), 12.7395811, 25.4791622)]
-    assert (await _stored_rows(hass, COMPENSATION, YESTERDAY))[-1] == (TODAY.timestamp(), 0.1602046, 0.3204092)
+    assert await _stored_rows(hass, DELIVERY, YESTERDAY) == [
+        (YESTERDAY.timestamp(), 12.7395811, pytest.approx(12.7395811 * 21)),
+        (TODAY.timestamp(), 12.7395811, pytest.approx(12.7395811 * 22)),
+    ]
+    assert (await _stored_rows(hass, COMPENSATION, YESTERDAY))[-1] == (TODAY.timestamp(), 0.1602046, pytest.approx(0.1602046 * 22))

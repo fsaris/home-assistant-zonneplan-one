@@ -1,19 +1,21 @@
 # Zonneplan integration for Home Assistant
-
+<!-- ha-marketplace:exclude-start -->
 ![GitHub Release](https://img.shields.io/github/v/release/fsaris/home-assistant-zonneplan-one?style=for-the-badge)
 ![Active installations](https://badge.t-haber.de/badge/zonneplan_one?kill_cache=1)
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg?style=for-the-badge)](https://hacs.xyz/)
 ![stability-stable](https://img.shields.io/badge/stability-stable-green.svg?style=for-the-badge&color=green)
 ![GitHub License](https://img.shields.io/github/license/fsaris/home-assistant-zonneplan-one?style=for-the-badge)
-
+<!-- ha-marketplace:exclude-end -->
 Unofficial integration for Zonneplan. This integration uses the official Zonneplan API to pull the same data available in the Zonneplan app into your Home Assistant instance.
 
+<!-- ha-marketplace:exclude-start -->
 - [Available devices/sensors](#available-devicessensors)
 - [Installation](#installation)
 - [Setup](#setup)
 - [Setup Energy Dashboard](#setup-energy-dashboard)
 - [Using full forecast in graphs, tables and/or automations (blueprints)](#using-full-forecast-in-graphs-tables-andor-automations)
 - [Troubleshooting](#troubleshooting)
+<!-- ha-marketplace:exclude-end -->
 
 ## Available devices/sensors
 ### Zonneplan
@@ -256,18 +258,20 @@ _Sensors available if you have a Zonneplan Nexus battery_
 
 
 ## Installation
-
+<!-- ha-marketplace:exclude-start -->
 ### Install with HACS (recommended)
 
 Ensure you have [HACS](https://hacs.xyz/) installed.
 
 [![Direct link to Zonneplan in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=fsaris&repository=home-assistant-zonneplan-one)
 
-1. Click the above My button or search HACS integrations for **Zonneplan**
+Click the above My button or search HACS integrations for **Zonneplan**
+<!-- ha-marketplace:exclude-end -->
 1. Click `Install`
 1. Restart Home Assistant
 1. Continue with [setup](#setup)
 
+<!-- ha-marketplace:exclude-start -->
 ### Install manually
 <details>
 
@@ -275,6 +279,7 @@ Ensure you have [HACS](https://hacs.xyz/) installed.
 2. Create another folder `zonneplan_one` in the `custom_components` folder.
 3. Copy all files from `custom_components/zonneplan_one` into the newly created `zonneplan_one` folder.
 </details>
+<!-- ha-marketplace:exclude-end -->
 
 ### Installing main/beta version using HACS
 <details>
@@ -283,7 +288,7 @@ Ensure you have [HACS](https://hacs.xyz/) installed.
 1. Click on the three dots icon in right bottom of the **Zonneplan** card
 1. Click `Reinstall`
 1. Make sure `Show beta versions` is checked
-1. Select version `main`
+1. Select version `main` or the beta version you want to test
 1. Click install and restart HA
 </details>
 
