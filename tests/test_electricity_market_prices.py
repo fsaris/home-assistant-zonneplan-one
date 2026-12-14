@@ -16,10 +16,10 @@ UTRECHT = (52.09, 5.12)
 @pytest.mark.parametrize(
     ("start_date", "amount", "expected_epex", "expected_return", "expected_bonus"),
     [
-        # 1.21 €/kWh: EPEX (1.21 - 0.02) / 1.21, return EPEX + 0.02, bonus x1.1.
-        pytest.param(SUMMER_NOON, 12_100_000, 1.19 / 1.21, (1.19 / 1.21 + 0.02) * 1.1, True, id="sun_up"),
-        pytest.param(WINTER_EVENING, 12_100_000, 1.19 / 1.21, 1.19 / 1.21 + 0.02, False, id="sun_down"),
-        pytest.param(SUMMER_NOON, -1_000_000, -0.12 / 1.21, -0.12 / 1.21 + 0.02, False, id="negative_price_no_bonus"),
+        # 1.21 €/kWh: EPEX (1.21 - 0.02) / 1.21, return EPEX + 0.02 / 1.21, bonus x1.1.
+        pytest.param(SUMMER_NOON, 12_100_000, 1.19 / 1.21, (1.19 / 1.21 + 0.02 / 1.21) * 1.1, True, id="sun_up"),
+        pytest.param(WINTER_EVENING, 12_100_000, 1.19 / 1.21, 1.19 / 1.21 + 0.02 / 1.21, False, id="sun_down"),
+        pytest.param(SUMMER_NOON, -1_000_000, -0.12 / 1.21, -0.12 / 1.21 + 0.02 / 1.21, False, id="negative_price_no_bonus"),
     ],
 )
 async def test_enrich_quarter_hourly_market_prices(
@@ -30,7 +30,7 @@ async def test_enrich_quarter_hourly_market_prices(
     expected_return: float,
     expected_bonus: bool,  # noqa: FBT001
 ) -> None:
-    # Sun position is computed for the configured location; the test default is San Diego.
+    # Daylight is computed at De Bilt, independently of HA location.
     hass.config.latitude, hass.config.longitude = UTRECHT
 
     enriched = enrich_quarter_hourly_market_prices(hass, [{"start_date": start_date, "price_tax_excluded": {"amount": amount}}])[0]
@@ -46,3 +46,31 @@ async def test_enrich_quarter_hourly_market_prices_without_amount(hass: HomeAssi
     assert enriched["epex_price"] is None
     assert enriched["return_price"] is None
     assert enriched["bonus_active"] is False
+    assert enriched["return_price_base"] is None
+
+
+@pytest.mark.parametrize(
+    ("start_date", "amount", "base", "estimated", "bonus"),
+    [
+        pytest.param(datetime(2026, 12, 31, 23, 45, tzinfo=ZONNEPLAN_API_TIME_ZONE), 1_410_000,
+                     0.141 / 1.21, 0.141 / 1.21, False, id="before-transition"),
+        pytest.param(datetime(2027, 1, 1, 0, 0, tzinfo=ZONNEPLAN_API_TIME_ZONE), 1_410_000,
+                     0.10, 0.10, False, id="after-transition"),
+        pytest.param(datetime(2027, 6, 21, 12, 0, tzinfo=ZONNEPLAN_API_TIME_ZONE), 1_410_000,
+                     0.10, 0.141 / 1.21 * 1.1, True, id="daylight"),
+        pytest.param(datetime(2027, 1, 1, 0, 0, tzinfo=ZONNEPLAN_API_TIME_ZONE), 200_000,
+                     0.01 / 1.21, 0.01 / 1.21, False, id="minimum-at-zero-epex"),
+        pytest.param(datetime(2027, 1, 1, 0, 0, tzinfo=ZONNEPLAN_API_TIME_ZONE), -1_000_000,
+                     -0.05 / 1.21, -0.05 / 1.21, False, id="negative-quarter"),
+        pytest.param(datetime(2030, 1, 1, 0, 0, tzinfo=ZONNEPLAN_API_TIME_ZONE), 200_000,
+                     0.0, 0.0, False, id="minimum-expired"),
+    ],
+)
+async def test_return_tariff_transition(hass: HomeAssistant, start_date: datetime, amount: int,
+                                        base: float, estimated: float, bonus: bool) -> None:  # noqa: FBT001
+    # Deliberately use a distant HA location; De Bilt determines eligibility.
+    hass.config.latitude, hass.config.longitude = -33.86, 151.21
+    enriched = enrich_quarter_hourly_market_prices(hass, [{"start_date": start_date, "price_tax_excluded": {"amount": amount}}])[0]
+    assert enriched["return_price_base"] == pytest.approx(base)
+    assert enriched["return_price"] == pytest.approx(estimated)
+    assert enriched["bonus_active"] is bonus
