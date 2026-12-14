@@ -122,7 +122,10 @@ _Sensors available if you have a Zonneplan Electricity contract._
     - The full hourly electricity tariff forecast is available as a forecast attribute of this sensor
 - Current quarter hourly electricity tariff: `€/kWh`
     - The full quarter hourly electricity tariff forecast is available as a forecast attribute of this sensor
-- Current return price: `€/kWh` _(feed-in compensation for net producers: EPEX excl. VAT + €0.02, +10% zonnebonus in daylight when positive; attributes `bonus_active`, `next_quarter`)_
+- Current return price: `€/kWh` _(estimated feed-in compensation excluding VAT and energy tax; attributes `bonus_active`, `next_quarter`)_
+    - The quarter-hourly electricity tariff forecast includes `return_price` (estimated with eligible bonus) and `return_price_base` (without discretionary bonus). Before 2027 the purchase surcharge is included in both estimates; from 2027 it is included only in the daylight bonus estimate.
+    - From 2027 until 2030 the estimate applies the 50% minimum based on the VAT- and energy-tax-exclusive purchase tariff. Negative quarters remain possible. Monthly settlement corrections are not modeled.
+    - Daylight is approximated at the start of each quarter using De Bilt coordinates. The annual 7,500 kWh cap and customer-specific bonus eligibility are not tracked; use the base forecast when eligibility is unknown. These estimates are not invoice calculations. See [2027 conditions](https://www.zonneplan.nl/energie/wijzigingen-in-onze-productvoorwaarden-2027) and [Zonnebonus](https://www.zonneplan.nl/energie/zonnebonus).
 - Current EPEX price: `€/kWh` _(excl. VAT EPEX for the current quarter: `(price_tax_excluded × 10⁻⁷ − 0.02) / 1.21`; attribute `next_quarter`)_
 - Forecast electricity tariff hour 1-8: `€/kWh` _(**deprecated**, default disabled)_
 - Forecast tariff group hour 1-8 _(**deprecated**, default disabled)_
