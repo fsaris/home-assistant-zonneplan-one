@@ -1,6 +1,6 @@
 """Unit tests for the derived EPEX and return prices of the electricity prices coordinator."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -52,22 +52,22 @@ async def test_enrich_quarter_hourly_market_prices_without_amount(hass: HomeAssi
 @pytest.mark.parametrize(
     ("start_date", "amount", "base", "estimated", "bonus"),
     [
-        pytest.param(datetime(2026, 12, 31, 23, 45, tzinfo=ZONNEPLAN_API_TIME_ZONE), 1_410_000,
-                     0.141 / 1.21, 0.141 / 1.21, False, id="before-transition"),
-        pytest.param(datetime(2027, 1, 1, 0, 0, tzinfo=ZONNEPLAN_API_TIME_ZONE), 1_410_000,
-                     0.10, 0.10, False, id="after-transition"),
-        pytest.param(datetime(2027, 6, 21, 12, 0, tzinfo=ZONNEPLAN_API_TIME_ZONE), 1_410_000,
-                     0.10, 0.141 / 1.21 * 1.1, True, id="daylight"),
-        pytest.param(datetime(2027, 1, 1, 0, 0, tzinfo=ZONNEPLAN_API_TIME_ZONE), 200_000,
-                     0.01 / 1.21, 0.01 / 1.21, False, id="minimum-at-zero-epex"),
-        pytest.param(datetime(2027, 1, 1, 0, 0, tzinfo=ZONNEPLAN_API_TIME_ZONE), -1_000_000,
-                     -0.05 / 1.21, -0.05 / 1.21, False, id="negative-quarter"),
-        pytest.param(datetime(2030, 1, 1, 0, 0, tzinfo=ZONNEPLAN_API_TIME_ZONE), 200_000,
-                     0.0, 0.0, False, id="minimum-expired"),
+        pytest.param(datetime(2026, 12, 31, 23, tzinfo=UTC), 1_410_000, 0.10, 0.10, False, id="utc-new-year"),
+        pytest.param(datetime(2027, 6, 21, 12, tzinfo=UTC), 0, 0, 0, False, id="zero-no-rounding-bonus"),
+        pytest.param(datetime(2027, 6, 21, 12, tzinfo=UTC), -100_000, -0.005 / 1.21, -0.005 / 1.21, False, id="negative-daylight-floor"),
+        pytest.param(datetime(2027, 6, 21, 12, tzinfo=UTC), 100_000, 0.005 / 1.21, 0.011 / 1.21, True, id="negative-market-positive-sum"),
+        # June solstice sunrise near 05:19 CEST in De Bilt. Use the quarter start.
+        pytest.param(datetime(2027, 6, 21, 3, 15, tzinfo=UTC), 1_410_000, 0.10, 0.10, False, id="partial-sunrise"),
+        pytest.param(datetime(2027, 6, 21, 3, 30, tzinfo=UTC), 1_410_000, 0.10, 0.1551 / 1.21, True, id="after-sunrise"),
+        pytest.param(datetime(2026, 12, 31, 23, 45, tzinfo=ZONNEPLAN_API_TIME_ZONE), 1_410_000, 0.141 / 1.21, 0.141 / 1.21, False, id="before-transition"),
+        pytest.param(datetime(2027, 1, 1, 0, 0, tzinfo=ZONNEPLAN_API_TIME_ZONE), 1_410_000, 0.10, 0.10, False, id="after-transition"),
+        pytest.param(datetime(2027, 6, 21, 12, 0, tzinfo=ZONNEPLAN_API_TIME_ZONE), 1_410_000, 0.10, 0.141 / 1.21 * 1.1, True, id="daylight"),
+        pytest.param(datetime(2027, 1, 1, 0, 0, tzinfo=ZONNEPLAN_API_TIME_ZONE), 200_000, 0.01 / 1.21, 0.01 / 1.21, False, id="minimum-at-zero-epex"),
+        pytest.param(datetime(2027, 1, 1, 0, 0, tzinfo=ZONNEPLAN_API_TIME_ZONE), -1_000_000, -0.05 / 1.21, -0.05 / 1.21, False, id="negative-quarter"),
+        pytest.param(datetime(2030, 1, 1, 0, 0, tzinfo=ZONNEPLAN_API_TIME_ZONE), 200_000, 0.0, 0.0, False, id="minimum-expired"),
     ],
 )
-async def test_return_tariff_transition(hass: HomeAssistant, start_date: datetime, amount: int,
-                                        base: float, estimated: float, bonus: bool) -> None:  # noqa: FBT001
+async def test_return_tariff_transition(hass: HomeAssistant, start_date: datetime, amount: int, base: float, estimated: float, bonus: bool) -> None:  # noqa: FBT001
     # Deliberately use a distant HA location; De Bilt determines eligibility.
     hass.config.latitude, hass.config.longitude = -33.86, 151.21
     enriched = enrich_quarter_hourly_market_prices(hass, [{"start_date": start_date, "price_tax_excluded": {"amount": amount}}])[0]
