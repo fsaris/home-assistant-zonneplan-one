@@ -4,11 +4,12 @@ from http import HTTPStatus
 
 import homeassistant.util.dt as dt_util
 from aiohttp.client_exceptions import ClientResponseError
+from astral import Observer
+from astral.sun import elevation
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.event import async_track_point_in_utc_time
-from homeassistant.helpers.sun import is_up
 
 from ..api import AsyncConfigEntryAuth
 from ..const import (
@@ -92,25 +93,53 @@ def update_day_dependent_prices(price_data: dict) -> None:
     price_data["tomorrow_prices_available"] = bool(tomorrow_available) and all(tomorrow_available)
 
 
-def enrich_quarter_hourly_market_prices(hass: HomeAssistant, price_series: list[dict]) -> list[dict]:
-    """Add derived EPEX and return prices for each quarter-hour entry."""
+# KNMI De Bilt reference location; astronomical sunrise/sunset approximation.
+_SUNRISE_ELEVATION = -0.833
+_BONUS_CHANGE_YEAR = 2027
+_MINIMUM_END_YEAR = 2030
+_DE_BILT = Observer(latitude=52.10, longitude=5.18)
+
+
+def _daylight_at_de_bilt(start_date: datetime) -> bool:
+    """Approximate daylight at the start of the delivery quarter."""
+    return elevation(_DE_BILT, start_date, with_refraction=False) >= _SUNRISE_ELEVATION
+
+
+def enrich_quarter_hourly_market_prices(
+    hass: HomeAssistant,  # noqa: ARG001 - preserve keyword compatibility
+    price_series: list[dict],
+) -> list[dict]:
+    """Add estimated VAT-exclusive EPEX and feed-in prices to each quarter."""
     prices = []
     for price_data in price_series:
         amount = (price_data.get("price_tax_excluded") or {}).get("amount")
-        epex_price = return_price = None
+        epex_price = return_price = return_price_base = None
         bonus_active = False
         if amount is not None:
+            start_date = price_data["start_date"].astimezone(ZONNEPLAN_API_TIME_ZONE)
+            year = start_date.year
+            # The API's tax-excluded amount excludes energy tax, but includes VAT.
+            eligible_price = amount * 0.0000001 / VAT_FACTOR
             epex_price = (amount * 0.0000001 - ZONNEPLAN_RETURN_MARKUP_EUR) / VAT_FACTOR
-            return_price = epex_price + ZONNEPLAN_RETURN_MARKUP_EUR
-            # Zonnebonus only applies to positive feed-in prices while the sun is up.
-            bonus_active = return_price > 0 and is_up(hass, price_data["start_date"])
+            daylight = _daylight_at_de_bilt(start_date)
+            # Before 2027 the surcharge is refunded even without the bonus.
+            return_price_base = eligible_price if year < _BONUS_CHANGE_YEAR else epex_price
+            bonus_active = daylight and eligible_price > 0
+            return_price = eligible_price if daylight else return_price_base
             if bonus_active:
                 return_price *= RETURN_BONUS_FACTOR
+            # The statutory floor applies to the VAT- and energy-tax-exclusive
+            # purchase tariff. Negative market quarters can remain negative.
+            if _BONUS_CHANGE_YEAR <= year < _MINIMUM_END_YEAR:
+                minimum = eligible_price * 0.5
+                return_price_base = max(return_price_base, minimum)
+                return_price = max(return_price, minimum)
         prices.append(
             {
                 **price_data,
                 "epex_price": epex_price,
                 "return_price": return_price,
+                "return_price_base": return_price_base,
                 "bonus_active": bonus_active,
             }
         )
