@@ -122,10 +122,8 @@ _Sensors available if you have a Zonneplan Electricity contract._
     - The full hourly electricity tariff forecast is available as a forecast attribute of this sensor
 - Current quarter hourly electricity tariff: `€/kWh`
     - The full quarter hourly electricity tariff forecast is available as a forecast attribute of this sensor
-- Current return price: `€/kWh` _(estimated feed-in compensation excluding VAT and energy tax; attributes `bonus_active`, `next_quarter`)_
-    - The quarter-hourly electricity tariff forecast includes `return_price` (estimated with eligible bonus) and `return_price_base` (without discretionary bonus). Before 2027 the purchase surcharge is included in both estimates; from 2027 it is included only in the daylight bonus estimate.
-    - From 2027 until 2030 the estimate applies the 50% minimum based on the VAT- and energy-tax-exclusive purchase tariff. Negative quarters remain possible. Monthly settlement corrections are not modeled.
-    - Daylight is approximated at the start of each quarter using De Bilt coordinates. The annual 7,500 kWh cap and customer-specific bonus eligibility are not tracked; use the base forecast when eligibility is unknown. For energy management use the delivery timestamp and EUR/kWh values, and treat missing prices as unavailable. The base estimate omits both bonus components from 2027, including for exports from a Zonneplan home battery. `bonus_active` indicates the positive 10% component only. The model assumes the API includes the €0.02 VAT-inclusive surcharge (€0.0165 excluding VAT, rounded). It applies the minimum after calculating each scenario. The supplier does not specify partial-quarter rounding or all negative-price interactions in its summary. These estimates are not invoice calculations. See [2027 conditions](https://www.zonneplan.nl/energie/wijzigingen-in-onze-productvoorwaarden-2027) and [Zonnebonus](https://www.zonneplan.nl/energie/zonnebonus).
+- Current return price: `€/kWh` _(estimated feed-in compensation excl. VAT; attributes `bonus_active`, `next_quarter`)_
+    - The quarter hourly forecast also contains `return_price` and `return_price_base` per quarter, see [How the return price is estimated](#how-the-return-price-is-estimated)
 - Current EPEX price: `€/kWh` _(excl. VAT EPEX for the current quarter: `(price_tax_excluded × 10⁻⁷ − 0.02) / 1.21`; attribute `next_quarter`)_
 - Forecast electricity tariff hour 1-8: `€/kWh` _(**deprecated**, default disabled)_
 - Forecast tariff group hour 1-8 _(**deprecated**, default disabled)_
@@ -331,6 +329,38 @@ They are only collected while at least one of the [daily energy supply costs sen
 - `Netto teruglevering vergoeding (excl. btw)` (`statistic_id` => `zonneplan_one:energy_supply_production_compensation_excl_tax_{address_uuid}`)
 
 Zonneplan only provides these costs per day, so the total of a day is stored at 00:00 of that day and they are only meaningful per day or longer, not per hour.
+
+## How the return price is estimated
+
+Zonneplan does not provide a return price through its API, so the integration derives one per quarter from the quarter hourly tariff. All values are in `€/kWh`, **excluding VAT and energy tax**.
+
+- **EPEX** = `(price_tax_excluded × 10⁻⁷ − 0.02) / 1.21`
+- **Surcharge** = €0.02 incl. VAT, so ≈ €0.0165 excl. VAT
+- **Daylight** = the sun is up in De Bilt at the start of the quarter
+
+| Period                    | `return_price` (with bonus)                                                        | `return_price_base` (without bonus) |
+|---------------------------|------------------------------------------------------------------------------------|-------------------------------------|
+| Until 2027                | EPEX + surcharge, × 1.1 in daylight when positive                                  | EPEX + surcharge                    |
+| 2027 – 2029, daylight     | EPEX + surcharge, × 1.1 when positive                                              | EPEX                                |
+| 2027 – 2029, no daylight  | EPEX                                                                               | EPEX                                |
+| From 2030                 | as 2027 – 2029, without the minimum                                                | EPEX                                |
+
+From 2027 until 2030 both values are raised to at least **50% of (EPEX + surcharge)**, applied per quarter.
+
+`bonus_active` is `true` when the 10% Zonnebonus is included in `return_price`.
+
+**Which one to use?** Use `return_price` if you are sure you qualify for the Zonnebonus. Otherwise, for example when you may have reached the annual limit of 7,500 kWh, use `return_price_base`.
+
+### Limitations
+
+These are estimates, not invoice amounts:
+
+- Daylight is checked at the start of each quarter; a quarter in which the sun rises counts as dark.
+- The annual 7,500 kWh limit and other personal bonus conditions are not tracked.
+- The 50% minimum is applied per quarter, also when prices are negative or near zero. Zonneplan may settle this differently (for example monthly).
+- Rounding and partial quarters are not modelled.
+
+Sources: [Changes to the product conditions 2027](https://www.zonneplan.nl/energie/wijzigingen-in-onze-productvoorwaarden-2027) and [Zonnebonus](https://www.zonneplan.nl/energie/zonnebonus).
 
 ## Using full forecast in graphs, tables and/or automations
 
