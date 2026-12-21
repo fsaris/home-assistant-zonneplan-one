@@ -335,21 +335,21 @@ Zonneplan only provides these costs per day, so the total of a day is stored at 
 Zonneplan does not provide a return price through its API, so the integration derives one per quarter from the quarter hourly tariff. All values are in `€/kWh`, **excluding VAT and energy tax**.
 
 - **EPEX** = `(price_tax_excluded × 10⁻⁷ − 0.02) / 1.21`
-- **Surcharge** = €0.02 incl. VAT, so ≈ €0.0165 excl. VAT
-- **Daylight** = the sun is up in De Bilt at the start of the quarter
+- **Surcharge** (inkoopvergoeding) = €0.0165 excl. VAT
+- **Daylight** = the sun is up in De Bilt (KNMI times for the centre of the Netherlands) at the start of the quarter
 
 | Period                    | `return_price` (with bonus)                                                        | `return_price_base` (without bonus) |
 |---------------------------|------------------------------------------------------------------------------------|-------------------------------------|
-| Until 2027                | EPEX + surcharge, × 1.1 in daylight when positive                                  | EPEX + surcharge                    |
-| 2027 – 2029, daylight     | EPEX + surcharge, × 1.1 when positive                                              | EPEX                                |
+| Until 2027                | EPEX + surcharge, × 1.1 in daylight when EPEX + surcharge is positive              | EPEX + surcharge                    |
+| 2027 – 2029, daylight     | EPEX + surcharge, × 1.1 when EPEX + surcharge is positive                          | EPEX                                |
 | 2027 – 2029, no daylight  | EPEX                                                                               | EPEX                                |
 | From 2030                 | as 2027 – 2029, without the minimum                                                | EPEX                                |
 
-From 2027 until 2030 both values are raised to at least **50% of (EPEX + surcharge)**, applied per quarter.
+From 2027 until 2030 both values are raised to at least **50% of (EPEX + surcharge)** per quarter, unless the EPEX price is negative. With a negative EPEX price the compensation stays negative: you pay for the energy you return.
 
 `bonus_active` is `true` when the 10% Zonnebonus is included in `return_price`.
 
-**Which one to use?** Use `return_price` if you are sure you qualify for the Zonnebonus. Otherwise, for example when you may have reached the annual limit of 7,500 kWh, use `return_price_base`.
+**Which one to use?** Use `return_price` if you are sure you qualify for the Zonnebonus. Use `return_price_base` when you may have reached the annual limit of 7,500 kWh, and for energy returned from a Zonneplan home battery, which does not receive the Zonnebonus.
 
 ### Limitations
 
@@ -357,7 +357,7 @@ These are estimates, not invoice amounts:
 
 - Daylight is checked at the start of each quarter; a quarter in which the sun rises counts as dark.
 - The annual 7,500 kWh limit and other personal bonus conditions are not tracked.
-- The 50% minimum is applied per quarter, also when prices are negative or near zero. Zonneplan may settle this differently (for example monthly).
+- Zonneplan guarantees that the average compensation over a calendar month is never negative. This monthly correction is not modelled.
 - Rounding and partial quarters are not modelled.
 
 Sources: [Changes to the product conditions 2027](https://www.zonneplan.nl/energie/wijzigingen-in-onze-productvoorwaarden-2027) and [Zonnebonus](https://www.zonneplan.nl/energie/zonnebonus).

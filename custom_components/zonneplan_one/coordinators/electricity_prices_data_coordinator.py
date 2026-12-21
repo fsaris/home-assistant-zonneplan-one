@@ -105,10 +105,7 @@ def _daylight_at_de_bilt(start_date: datetime) -> bool:
     return elevation(_DE_BILT, start_date, with_refraction=False) >= _SUNRISE_ELEVATION
 
 
-def enrich_quarter_hourly_market_prices(
-    hass: HomeAssistant,  # noqa: ARG001 - preserve keyword compatibility
-    price_series: list[dict],
-) -> list[dict]:
+def enrich_quarter_hourly_market_prices(price_series: list[dict]) -> list[dict]:
     """Add estimated VAT-exclusive EPEX and feed-in prices to each quarter."""
     prices = []
     for price_data in price_series:
@@ -116,7 +113,7 @@ def enrich_quarter_hourly_market_prices(
         epex_price = return_price = return_price_base = None
         bonus_active = False
         if amount is not None:
-            start_date = price_data["start_date"].astimezone(ZONNEPLAN_API_TIME_ZONE)
+            start_date = price_data["start_date"]
             year = start_date.year
             # The API's tax-excluded amount excludes energy tax, but includes VAT.
             eligible_price = amount * 0.0000001 / VAT_FACTOR
@@ -128,9 +125,10 @@ def enrich_quarter_hourly_market_prices(
             return_price = eligible_price if daylight else return_price_base
             if bonus_active:
                 return_price *= RETURN_BONUS_FACTOR
-            # The statutory floor applies to the VAT- and energy-tax-exclusive
-            # purchase tariff. Negative market quarters can remain negative.
-            if _BONUS_CHANGE_YEAR <= year < _MINIMUM_END_YEAR:
+            # The statutory floor (50% of the VAT- and energy-tax-exclusive purchase
+            # tariff) is applied per quarter. Quarters with a negative market price
+            # keep a negative compensation, so the floor does not apply to them.
+            if _BONUS_CHANGE_YEAR <= year < _MINIMUM_END_YEAR and epex_price >= 0:
                 minimum = eligible_price * 0.5
                 return_price_base = max(return_price_base, minimum)
                 return_price = max(return_price, minimum)
@@ -218,10 +216,7 @@ class ElectricityPricesDataUpdateCoordinator(ZonneplanDataUpdateCoordinator):
                 price_data["price_per_hour"] = price_series
             if quarter_hourly:
                 price_data["quarter_hourly"] = quarter_hourly
-                price_series = enrich_quarter_hourly_market_prices(
-                    self.hass,
-                    get_price_series_from_chart_data(quarter_hourly),
-                )
+                price_series = enrich_quarter_hourly_market_prices(get_price_series_from_chart_data(quarter_hourly))
                 price_data["price_per_date_and_quarter_hour"] = get_price_per_quarter_hour(price_series)
                 price_data["price_per_quarter_hour"] = price_series
 
