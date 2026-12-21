@@ -7,6 +7,7 @@ from typing import Any
 from unittest.mock import MagicMock, PropertyMock, patch
 
 import aiohttp
+import habluetooth.util
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
@@ -27,6 +28,13 @@ DEFAULT_FIXTURE = "connections_battery_charge_point_control.json"
 # outside pytest's per-test capture, so with xdist that output floods the CI log.
 logging.getLogger("sqlalchemy.engine").setLevel(logging.WARNING)
 logging.getLogger("homeassistant.components.recorder").setLevel(logging.INFO)
+
+# habluetooth 10 removed util.recover_adapter, but the autouse mock_bluetooth_adapters fixture of
+# pytest-homeassistant-custom-component 0.13.375 still patches it, and patch() fails on a missing
+# attribute. Provide a placeholder so the patch succeeds; this integration does not use Bluetooth.
+# Remove once the plugin no longer patches habluetooth.util.recover_adapter.
+if not hasattr(habluetooth.util, "recover_adapter"):
+    habluetooth.util.recover_adapter = None
 
 
 @pytest.fixture(autouse=True)
