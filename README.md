@@ -345,7 +345,7 @@ Zonneplan does not provide a return price through its API, so the integration de
 | 2027 – 2029, no daylight  | EPEX                                                                               | EPEX                                |
 | From 2030                 | as 2027 – 2029, without the minimum                                                | EPEX                                |
 
-From 2027 until 2030 both values are raised to at least **50% of (EPEX + surcharge)** per quarter, unless the EPEX price is negative. With a negative EPEX price the compensation stays negative: you pay for the energy you return.
+From 2027 until 2030 both values are raised to at least **50% of (EPEX + surcharge)** per quarter, unless the EPEX price is negative. With a negative EPEX price `return_price_base` is negative: you pay for the energy you return. In daylight the Zonnebonus is still added, so `return_price` can be positive when EPEX + surcharge is positive.
 
 `bonus_active` is `true` when the 10% Zonnebonus is included in `return_price`.
 
