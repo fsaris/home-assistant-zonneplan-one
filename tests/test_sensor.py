@@ -88,7 +88,7 @@ def _captured_price(name: str, start: str) -> int:
 
 async def test_current_return_and_epex_prices(hass: HomeAssistant) -> None:
     chart = price_chart("prices_electricity_quarter_hourly.json", NOW)
-    prices = enrich_quarter_hourly_market_prices(hass, get_price_series_from_chart_data(chart))
+    prices = enrich_quarter_hourly_market_prices(get_price_series_from_chart_data(chart))
     current_index = next(index for index, price in enumerate(prices) if price["start_date"] <= NOW < price["end_date"])
     current, next_quarter = prices[current_index], prices[current_index + 1]
 

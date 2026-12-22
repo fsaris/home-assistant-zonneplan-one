@@ -122,7 +122,8 @@ _Sensors available if you have a Zonneplan Electricity contract._
     - The full hourly electricity tariff forecast is available as a forecast attribute of this sensor
 - Current quarter hourly electricity tariff: `€/kWh`
     - The full quarter hourly electricity tariff forecast is available as a forecast attribute of this sensor
-- Current return price: `€/kWh` _(feed-in compensation for net producers: EPEX excl. VAT + €0.02, +10% zonnebonus in daylight when positive; attributes `bonus_active`, `next_quarter`)_
+- Current return price: `€/kWh` _(estimated feed-in compensation excl. VAT; attributes `bonus_active`, `next_quarter`)_
+    - The quarter hourly forecast also contains `return_price` and `return_price_base` per quarter, see [How the return price is estimated](#how-the-return-price-is-estimated)
 - Current EPEX price: `€/kWh` _(excl. VAT EPEX for the current quarter: `(price_tax_excluded × 10⁻⁷ − 0.02) / 1.21`; attribute `next_quarter`)_
 - Forecast electricity tariff hour 1-8: `€/kWh` _(**deprecated**, default disabled)_
 - Forecast tariff group hour 1-8 _(**deprecated**, default disabled)_
@@ -328,6 +329,38 @@ They are only collected while at least one of the [daily energy supply costs sen
 - `Netto teruglevering vergoeding (excl. btw)` (`statistic_id` => `zonneplan_one:energy_supply_production_compensation_excl_tax_{address_uuid}`)
 
 Zonneplan only provides these costs per day, so the total of a day is stored at 00:00 of that day and they are only meaningful per day or longer, not per hour.
+
+## How the return price is estimated
+
+Zonneplan does not provide a return price through its API, so the integration derives one per quarter from the quarter hourly tariff. All values are in `€/kWh`, **excluding VAT and energy tax**.
+
+- **EPEX** = `(price_tax_excluded × 10⁻⁷ − 0.02) / 1.21`
+- **Surcharge** (inkoopvergoeding) = €0.0165 excl. VAT
+- **Daylight** = the sun is up in De Bilt (KNMI times for the centre of the Netherlands) at the start of the quarter
+
+| Period                    | `return_price` (with bonus)                                                        | `return_price_base` (without bonus) |
+|---------------------------|------------------------------------------------------------------------------------|-------------------------------------|
+| Until 2027                | EPEX + surcharge, × 1.1 in daylight when EPEX + surcharge is positive              | EPEX + surcharge                    |
+| 2027 – 2029, daylight     | EPEX + surcharge, × 1.1 when EPEX + surcharge is positive                          | EPEX                                |
+| 2027 – 2029, no daylight  | EPEX                                                                               | EPEX                                |
+| From 2030                 | as 2027 – 2029, without the minimum                                                | EPEX                                |
+
+From 2027 until 2030 both values are raised to at least **50% of (EPEX + surcharge)** per quarter, unless the EPEX price is negative. With a negative EPEX price `return_price_base` is negative: you pay for the energy you return. In daylight the Zonnebonus is still added, so `return_price` can be positive when EPEX + surcharge is positive.
+
+`bonus_active` is `true` when the 10% Zonnebonus is included in `return_price`.
+
+**Which one to use?** Use `return_price` if you are sure you qualify for the Zonnebonus. Use `return_price_base` when you may have reached the annual limit of 7,500 kWh, and for energy returned from a Zonneplan home battery, which does not receive the Zonnebonus.
+
+### Limitations
+
+These are estimates, not invoice amounts:
+
+- Daylight is checked at the start of each quarter; a quarter in which the sun rises counts as dark.
+- The annual 7,500 kWh limit and other personal bonus conditions are not tracked.
+- Zonneplan guarantees that the average compensation over a calendar month is never negative. This monthly correction is not modelled.
+- Rounding and partial quarters are not modelled.
+
+Sources: [Changes to the product conditions 2027](https://www.zonneplan.nl/energie/wijzigingen-in-onze-productvoorwaarden-2027) and [Zonnebonus](https://www.zonneplan.nl/energie/zonnebonus).
 
 ## Using full forecast in graphs, tables and/or automations
 
