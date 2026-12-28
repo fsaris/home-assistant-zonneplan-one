@@ -29,6 +29,7 @@ _Some generic/summary sensors_
 
    - Electricity consumption today: `kWh` _(can be used as entity on Energy Dashboard)_
    - Electricity returned today: `kWh` _(can be used as entity on Energy Dashboard)_
+   - Electricity returned this year: `kWh` _(all electricity returned to the grid since January 1st)_
    - Electricity delivery costs today: `€` _(when there is a Zonneplan Energy contract, default disabled)_
    - Electricity delivery costs today (excl. tax): `€` _(when there is a Zonneplan Energy contract, default disabled)_
    - Electricity delivery costs this month: `€` _(when there is a Zonneplan Energy contract, default disabled)_
@@ -356,7 +357,7 @@ From 2027 until 2030 both values are raised to at least **50% of (EPEX + surchar
 These are estimates, not invoice amounts:
 
 - Daylight is checked at the start of each quarter; a quarter in which the sun rises counts as dark.
-- The annual 7,500 kWh limit and other personal bonus conditions are not tracked.
+- The annual 7,500 kWh limit and other personal bonus conditions are not tracked. The sensor `Electricity returned this year` is only an indication: it counts everything you return, including energy that does not receive the Zonnebonus (without daylight, at negative prices or from a Zonneplan home battery).
 - Zonneplan guarantees that the average compensation over a calendar month is never negative. This monthly correction is not modelled.
 - Rounding and partial quarters are not modelled.
 
