@@ -52,8 +52,9 @@ def test_enrich_quarter_hourly_market_prices_without_amount() -> None:
         pytest.param(datetime(2027, 6, 21, 12, tzinfo=UTC), 0, -0.02 / 1.21, 0, False, id="zero-no-rounding-bonus"),
         pytest.param(datetime(2027, 6, 21, 12, tzinfo=UTC), -100_000, -0.03 / 1.21, -0.01 / 1.21, False, id="negative-daylight-no-floor"),
         pytest.param(datetime(2027, 6, 21, 12, tzinfo=UTC), 100_000, -0.01 / 1.21, 0.011 / 1.21, True, id="negative-market-positive-sum"),
-        # June solstice sunrise near 05:19 CEST in De Bilt. Use the quarter start.
-        pytest.param(datetime(2027, 6, 21, 3, 15, tzinfo=UTC), 1_410_000, 0.10, 0.10, False, id="partial-sunrise"),
+        # June solstice sunrise near 05:19 CEST in De Bilt. The whole quarter counts.
+        pytest.param(datetime(2027, 6, 21, 3, 0, tzinfo=UTC), 1_410_000, 0.10, 0.10, False, id="before-sunrise"),
+        pytest.param(datetime(2027, 6, 21, 3, 15, tzinfo=UTC), 1_410_000, 0.10, 0.1551 / 1.21, True, id="partial-sunrise"),
         pytest.param(datetime(2027, 6, 21, 3, 30, tzinfo=UTC), 1_410_000, 0.10, 0.1551 / 1.21, True, id="after-sunrise"),
         pytest.param(datetime(2026, 12, 31, 23, 45, tzinfo=ZONNEPLAN_API_TIME_ZONE), 1_410_000, 0.141 / 1.21, 0.141 / 1.21, False, id="before-transition"),
         pytest.param(datetime(2027, 1, 1, 0, 0, tzinfo=ZONNEPLAN_API_TIME_ZONE), 1_410_000, 0.10, 0.10, False, id="after-transition"),
