@@ -244,6 +244,9 @@
       "electricity_returned_today": {
         "name": "Teruggeleverd vandaag"
       },
+      "electricity_returned_this_year": {
+        "name": "Teruggeleverd dit jaar"
+      },
       "electricity_delivery_costs_today": {
         "name": "Afname vandaag"
       },

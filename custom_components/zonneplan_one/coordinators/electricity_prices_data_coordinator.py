@@ -101,8 +101,9 @@ _DE_BILT = Observer(latitude=52.10, longitude=5.18)
 
 
 def _daylight_at_de_bilt(start_date: datetime) -> bool:
-    """Approximate daylight at the start of the delivery quarter."""
-    return elevation(_DE_BILT, start_date, with_refraction=False) >= _SUNRISE_ELEVATION
+    """Approximate whether the sun is up during any part of the delivery quarter."""
+    moments = (start_date, start_date + timedelta(minutes=15))
+    return any(elevation(_DE_BILT, moment, with_refraction=False) >= _SUNRISE_ELEVATION for moment in moments)
 
 
 def enrich_quarter_hourly_market_prices(price_series: list[dict]) -> list[dict]:

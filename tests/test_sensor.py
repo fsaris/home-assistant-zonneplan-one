@@ -36,6 +36,7 @@ def _state(hass: HomeAssistant, unique_id: str) -> Any:
     ("unique_id", "expected"),
     [
         pytest.param(f"{CONNECTION}_usage", "2764", id="summary"),
+        pytest.param(f"{CONNECTION}_electricity_total_this_year_returned", "12403.891", id="returned_this_year"),
         pytest.param(f"{BATTERY}_state_of_charge", "7.0", id="value_factor"),
         pytest.param(f"{BATTERY}_battery_state", "Operative", id="battery_text"),
         pytest.param(f"{CHARGE_POINT}_state", "Standby", id="charge_point"),
@@ -159,3 +160,30 @@ async def test_timestamps_are_read_in_every_format(
     await hass.async_block_till_done()
 
     assert _state(hass, f"{CONNECTION}_usage_measured_at").state == "2025-12-22T18:00:00+00:00"
+
+
+@pytest.mark.parametrize(
+    "meta",
+    [
+        pytest.param({"energy_produced_sum": None}, id="null"),
+        pytest.param({}, id="missing"),
+    ],
+)
+async def test_returned_this_year_is_unknown_without_a_yearly_total(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    setup_integration: MockConfigEntry,
+    connections: dict[str, Any],
+    meta: dict[str, Any],
+) -> None:
+    unique_id = f"{CONNECTION}_electricity_total_this_year_returned"
+    assert _state(hass, unique_id).attributes["last_reset"] == "2024-12-31T23:00:00+00:00"
+
+    connections[CONNECTION]["electricity_data"]["measurement_groups"][3]["meta"] = meta
+    aioclient_mock.clear_requests()
+    mock_api(aioclient_mock, connections, NOW)
+
+    await setup_integration.runtime_data.coordinators[CONNECTION].p1_electricity.async_refresh()
+    await hass.async_block_till_done()
+
+    assert _state(hass, unique_id).state == "unknown"
